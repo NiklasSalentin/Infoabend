@@ -3,8 +3,8 @@
 //
 // Beispiel (Termine in event.mjs → reminders):
 //   Frau Müller meldet sich am 20.10. an.
-//   → Mi, 25.11. ab 10 Uhr: „Noch zwei Wochen“ → Mi, 2.12.: „Nur noch eine Woche“ → Di, 8.12.: „Morgen ist es so weit“
-//   Herr Weber meldet sich erst am 28.11. an → bekommt „eine Woche“ und „Vortag“.
+//   → Do, 3.12. abends: „Nächsten Mittwoch ist es so weit“ → Di, 8.12. ab 10 Uhr: „Morgen ist es so weit“
+//   Herr Weber meldet sich erst am 5.12. an → bekommt nur „Vortag“.
 //   Zusatzinfo-Kasten je Erinnerung: event.mjs → reminders → extra.
 //   Wer sich weniger als 12 Stunden vor einer Erinnerung anmeldet, bekommt diese nicht (hat ja gerade die Bestätigung).
 //
@@ -113,11 +113,22 @@ export async function runReminders({ now = new Date(), budgetMs = 20000 } = {}) 
   return `${stage.key}: ${sent} verschickt, ${due.length - sent} offen`;
 }
 
-/** Test aus /admin: alle Erinnerungen mit Beispiel-Gast an info@ (Links führen auf eine Beispiel-Seite) */
-export async function sendReminderTest() {
+/**
+ * Test aus /admin: alle Erinnerungen mit Beispiel-Gast an die eingegebenen Adressen (Standard info@).
+ * Die Links führen auf Beispiel-Seiten – „Termin absagen“ zeigt die echte Seite, storniert aber nichts.
+ * Beispiel: ['info@baufinanz-dueren.de', 'team@example.de'] → je Adresse eine Mail pro Erinnerung.
+ */
+const TEST_EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+export async function sendReminderTest(recipients = [EVENT.notifyEmail]) {
+  const to = [...new Set(recipients.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
+  if (!to.length) throw new Error('Bitte mindestens eine E-Mail-Adresse eintragen');
+  if (to.length > 5) throw new Error('Höchstens 5 Adressen');
+  const bad = to.filter((e) => !TEST_EMAIL_RE.test(e));
+  if (bad.length) throw new Error(`Ungültige Adresse: ${bad.join(', ')}`);
   const sample = { id: 'test', name: 'Maria Muster', seats: 2, companions: ['Max Muster'] };
   const links = await reminderLinks('test');
-  for (const s of EVENT.reminders) await sendReminder(sample, s.key, links, undefined, EVENT.notifyEmail);
+  for (const s of EVENT.reminders) await sendReminder(sample, s.key, links, undefined, to.join(', '));
+  return to;
 }
 
 // ---------------------------------------------------------------------------

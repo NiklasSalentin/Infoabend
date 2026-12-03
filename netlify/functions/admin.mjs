@@ -125,9 +125,9 @@ async function handle(req, context) {
       return json({ ok: true });
     }
     case 'reminder-test': {
-      // Alle Erinnerungen mit Beispiel-Gast an info@ – zum Ansehen vor dem Versand
-      try { await sendReminderTest(); } catch (e) { return json({ error: `Mail konnte nicht verschickt werden: ${e.message}` }, 502); }
-      return json({ ok: true });
+      // Alle Erinnerungen mit Beispiel-Gast an die eingegebenen Adressen (Standard info@) – zum Ansehen vor dem Versand
+      const to = String(b.recipients || EVENT.notifyEmail).split(/[\s,;]+/);
+      try { return json({ ok: true, to: await sendReminderTest(to) }); } catch (e) { return json({ error: `Mail konnte nicht verschickt werden: ${e.message}` }, 502); }
     }
     case 'reminder-off': {
       // Gast möchte keine Erinnerungen mehr (z. B. per Telefon oder Mail gesagt)

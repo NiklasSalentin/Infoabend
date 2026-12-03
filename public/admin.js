@@ -175,8 +175,12 @@ $('#cal-send').onclick = async () => {
 };
 
 $('#reminder-test').onclick = async () => {
-  if (!confirm('Alle Erinnerungen (zwei Wochen vorher, eine Woche vorher, Vortag) mit Beispiel-Gast „Maria Muster“ an info@ schicken?')) return;
-  try { await api('POST', { action: 'reminder-test' }); alert('Verschickt – bitte im Postfach info@ nachsehen.'); } catch (e) { alert(e.message); }
+  const recipients = prompt('Alle Erinnerungen mit Beispiel-Gast „Maria Muster“ als Test schicken – an welche Adressen? (mehrere mit Komma trennen)', 'info@baufinanz-dueren.de');
+  if (!recipients) return;
+  try {
+    const r = await api('POST', { action: 'reminder-test', recipients });
+    alert(`Verschickt an ${(r.to || []).join(', ')} – bitte im Postfach nachsehen.`);
+  } catch (e) { alert(e.message); }
 };
 
 // Warteliste in der Reihenfolge, in der nachgerückt wird (wer zuerst kam, ist zuerst dran)

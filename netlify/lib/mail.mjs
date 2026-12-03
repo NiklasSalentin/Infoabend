@@ -215,6 +215,7 @@ const reminderWhen = () => EVENT.reminders.map((r) => r.label.replace(/\s*\(.*\)
 // Texte je Erinnerung (Schlüssel wie in event.mjs → reminders)
 const REMINDER_TEXT = {
   twoweeks: { title: 'Noch zwei Wochen', subject: 'In zwei Wochen', when: 'in <strong>zwei Wochen</strong> ist es so weit' },
+  soon: { title: 'Nächsten Mittwoch ist es so weit', subject: 'Nächsten Mittwoch', when: '<strong>nächsten Mittwoch, 9. Dezember,</strong> ist es so weit' },
   week: { title: 'Nur noch eine Woche', subject: 'In einer Woche', when: 'in <strong>einer Woche</strong> ist es so weit' },
   day: { title: 'Morgen ist es so weit', subject: 'Morgen ist es so weit', when: '<strong>morgen</strong> ist es so weit' },
 };
@@ -231,7 +232,7 @@ function extraBox(stage) {
 }
 
 /**
- * Erinnerungs-Mail an alle bestätigten Gäste (gehört zur Anmeldung). stage: 'twoweeks' | 'week' | 'day'.
+ * Erinnerungs-Mail an alle bestätigten Gäste (gehört zur Anmeldung). stage: Schlüssel aus event.mjs → reminders ('soon' | 'day').
  * Bewusst kein Newsletter und keine Werbung (kein „Beratung buchen“) – nur die Erinnerung an den Abend
  * (plus ggf. kleine Zusatzinfo zum Abend aus event.mjs). Unten der Link zum Abbestellen.
  */
