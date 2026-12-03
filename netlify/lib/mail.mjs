@@ -143,7 +143,7 @@ export function confirmationHtml(reg, { calendarUrl: calUrl } = {}) {
         ${tip('Parken', 'kostenlose Parkplätze direkt an der Festhalle.')}
         ${tip('Kostenlos', 'die Teilnahme kostet nichts.')}
         ${tip('Verhindert?', 'antworten Sie kurz auf diese E-Mail, dann geben wir Ihren Platz frei.')}
-        ${tip('Erinnerung', `wir erinnern Sie ${reminderWhen()} kurz per E-Mail an den Abend.`)}
+        ${reminderWhen() ? tip('Erinnerung', `wir erinnern Sie ${reminderWhen()} kurz per E-Mail an den Abend.`) : ''}
       </table>
 
       <p style="margin:14px 0 8px;color:${C.blue};font-size:18px;font-weight:700">Fotos, Video &amp; Ton am Abend</p>
@@ -208,8 +208,9 @@ export async function sendSeatChange(reg, changedFrom) {
   });
 }
 
-// „zwei Wochen vorher, eine Woche vorher und am Vortag“ – aus den Terminen in event.mjs
-const reminderWhen = () => EVENT.reminders.map((r) => r.label.replace(/\s*\(.*\)$/, ''))
+// z. B. „knapp eine Woche vorher“ – aus den Terminen in event.mjs; nur Erinnerungen, die noch kommen
+// (wer sich nach dem 3.12. abends anmeldet, bekommt keine mehr → '' → Hinweis in der Bestätigung entfällt)
+const reminderWhen = (now = new Date()) => EVENT.reminders.filter((r) => new Date(r.sendUtc) > now).map((r) => r.label.replace(/\s*\(.*\)$/, ''))
   .reduce((a, t, i, all) => (i === 0 ? t : `${a}${i === all.length - 1 ? ' und ' : ', '}${t}`), '');
 
 // Texte je Erinnerung (Schlüssel wie in event.mjs → reminders)
@@ -232,7 +233,7 @@ function extraBox(stage) {
 }
 
 /**
- * Erinnerungs-Mail an alle bestätigten Gäste (gehört zur Anmeldung). stage: Schlüssel aus event.mjs → reminders ('soon' | 'day').
+ * Erinnerungs-Mail an alle bestätigten Gäste (gehört zur Anmeldung). stage: Schlüssel aus event.mjs → reminders (zurzeit nur 'soon').
  * Bewusst kein Newsletter und keine Werbung (kein „Beratung buchen“) – nur die Erinnerung an den Abend
  * (plus ggf. kleine Zusatzinfo zum Abend aus event.mjs). Unten der Link zum Abbestellen.
  */

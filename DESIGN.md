@@ -83,7 +83,7 @@ blau umrandet. Orange nur für die eine wichtigste Handlung.
   **Keine** Navy-Karte, kein Kalender-Knopf, kein „Gut zu wissen“. Betreff „Ein weiterer Platz für Sie – Infoabend Baufinanz Düren“
   (2 Plätze mehr: „2 weitere Plätze für Sie“, weniger: „Ihre Anmeldung ist aktualisiert“). Funktion `seatChangeHtml`; von Niklas freigegeben
   am 30.10. (`mailStatus.aenderung`).
-- **Erinnerungs-Mails** (Do, 3.12. abends „knapp eine Woche vorher“ und Vortag – an alle bestätigten Gäste, abbestellbar): gleicher Rahmen und gleiche Navy-Karte wie die
+- **Erinnerungs-Mails** (nur noch Do, 3.12. abends „knapp eine Woche vorher“; Vortags-Mail gestrichen – an alle bestätigten Gäste, abbestellbar): gleicher Rahmen und gleiche Navy-Karte wie die
   Bestätigung, Gold-Etikett „Erinnerung“, Überschrift „Nächsten Mittwoch ist es so weit, Vorname!“ / „Morgen ist es so weit, Vorname!“,
   Kalender-Knopf nicht in der Vortags-Mail, optional **Zusatzinfo-Kasten** (Navy, Gold-Pill mit Titel, weißer Text) vor „Gut zu wissen“, „Gut zu wissen“, hellgrauer Kasten „Sie können doch nicht kommen?“ mit weißem
   Knopf „Termin absagen“ (bewusst nicht Orange – Absagen ist nicht die Haupthandlung), ganz unten klein „Hier abbestellen“.

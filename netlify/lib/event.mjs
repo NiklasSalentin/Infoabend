@@ -17,9 +17,9 @@ export const EVENT = {
   // aenderung = Mail „Ihre Anmeldung wurde aktualisiert“ nach „Plätze ändern“ in /admin.
   mailStatus: { erinnerungen: 'entwurf', kalender: 'entwurf', aenderung: 'freigegeben' }, // aenderung freigegeben von Niklas am 30.10.
   reminders: [
-    // „zwei Wochen“ (25.11.) und „eine Woche“ (2.12.) sind entfallen (waren noch Entwurf) – stattdessen am 3.12. abends:
+    // „zwei Wochen“ (25.11.) und „eine Woche“ (2.12.) sind entfallen (waren noch Entwurf) – stattdessen am 3.12. abends;
+    // die Mail „am Vortag“ (Di, 8.12.) ist auf Wunsch von Niklas (3.12.) gestrichen:
     { key: 'soon', sendUtc: '2026-12-03T19:00:00Z', label: 'knapp eine Woche vorher (Do, 3.12., abends)', extra: '' },
-    { key: 'day', sendUtc: '2026-12-08T09:00:00Z', label: 'am Vortag (Di, 8.12., ab 10 Uhr)' },
   ],
   venue: 'Festhalle Birkesdorf',
   address: 'An der Festhalle 3, 52353 Düren-Birkesdorf',

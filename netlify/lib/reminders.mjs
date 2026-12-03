@@ -3,8 +3,8 @@
 //
 // Beispiel (Termine in event.mjs → reminders):
 //   Frau Müller meldet sich am 20.10. an.
-//   → Do, 3.12. abends: „Nächsten Mittwoch ist es so weit“ → Di, 8.12. ab 10 Uhr: „Morgen ist es so weit“
-//   Herr Weber meldet sich erst am 5.12. an → bekommt nur „Vortag“.
+//   → Do, 3.12. abends: „Nächsten Mittwoch ist es so weit“ (die einzige Erinnerung; Vortags-Mail gestrichen)
+//   Herr Weber meldet sich erst am 5.12. an → bekommt keine Erinnerung (nur seine Bestätigung).
 //   Zusatzinfo-Kasten je Erinnerung: event.mjs → reminders → extra.
 //   Wer sich weniger als 12 Stunden vor einer Erinnerung anmeldet, bekommt diese nicht (hat ja gerade die Bestätigung).
 //

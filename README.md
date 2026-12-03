@@ -330,7 +330,6 @@ bekommen automatisch:
 | Wann | Mail |
 |---|---|
 | Do, 3.12., abends | „Nächsten Mittwoch: Infoabend …“ (mit Kalender-Knopf und Knopf „Termin absagen“) |
-| Di, 8.12., ab 10 Uhr | „Morgen ist es so weit: Infoabend …“ |
 
 In jeder Erinnerung: Knopf **„Termin absagen“** und Link **„Hier abbestellen“**. Beispiel: Frau Müller klickt
 „Termin absagen“ → Seite „Termin absagen?“ → „Ja, Platz freigeben“ → ihre 2 Plätze sind frei, die Warteliste rückt
