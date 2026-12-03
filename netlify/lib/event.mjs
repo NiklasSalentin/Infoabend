@@ -15,7 +15,7 @@ export const EVENT = {
   // Freigabe der Gäste-Mails, die noch abgestimmt werden: 'entwurf' = wird NICHT verschickt (nur Vorschau in /admin),
   // 'freigegeben' = geht raus. Erst umstellen, wenn Niklas/Alex den Text abgesegnet haben.
   // aenderung = Mail „Ihre Anmeldung wurde aktualisiert“ nach „Plätze ändern“ in /admin.
-  mailStatus: { erinnerungen: 'entwurf', kalender: 'entwurf', aenderung: 'freigegeben' }, // aenderung freigegeben von Niklas am 30.10.
+  mailStatus: { erinnerungen: 'freigegeben', kalender: 'entwurf', aenderung: 'freigegeben' }, // aenderung freigegeben von Niklas am 30.10., erinnerungen (nur „soon“, 3.12. abends) am 3.12.
   reminders: [
     // „zwei Wochen“ (25.11.) und „eine Woche“ (2.12.) sind entfallen (waren noch Entwurf) – stattdessen am 3.12. abends;
     // die Mail „am Vortag“ (Di, 8.12.) ist auf Wunsch von Niklas (3.12.) gestrichen:
