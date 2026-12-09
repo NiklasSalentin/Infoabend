@@ -2,8 +2,9 @@
   "name": "infoabend-baufinanz-dueren",
   "private": true,
   "type": "module",
-  "description": "Anmeldeseite Infoabend Baufinanz Düren (anmeldung.baufinanz-dueren.de)",
+  "description": "Anmeldeseite Infoabend Baufinanz Düren (anmeldung.baufinanz-dueren.de) – läuft auf Coolify (server.mjs) oder Netlify",
   "scripts": {
+    "start": "node server.mjs",
     "dev": "netlify dev",
     "qr": "node scripts/qr-codes.mjs",
     "check": "node scripts/check.mjs"

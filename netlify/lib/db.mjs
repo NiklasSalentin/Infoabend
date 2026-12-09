@@ -1,4 +1,5 @@
-// Datenspeicher: Netlify Blobs (im Netlify-Projekt eingebaut, kein extra Konto nötig).
+// Datenspeicher: auf dem eigenen Server (Coolify) ein Ordner mit JSON-Dateien, auf Netlify Netlify Blobs –
+// welcher, entscheidet netlify/lib/store.mjs (Umgebungsvariable DATA_DIR).
 //
 // Aufbau des Speichers „infoabend“:
 //   event              → { settings: {...}, registrations: [...] }   alle Anmeldungen + Einstellungen
@@ -8,7 +9,7 @@
 // Gleichzeitige Änderungen (zwei Anmeldungen in derselben Sekunde) werden über „ETag“ abgesichert:
 // geschrieben wird nur, wenn sich der Eintrag seit dem Lesen nicht verändert hat – sonst neu
 // lesen und noch einmal versuchen. So wird nie überbucht und nichts geht verloren.
-import { getStore } from '@netlify/blobs';
+import { openStore } from './store.mjs';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { shownFree } from '../../public/plaetze.js';
 
@@ -16,10 +17,8 @@ import { shownFree } from '../../public/plaetze.js';
 // display_refill: zeigt die Seite nur noch so wenige, werden weitere Plätze freigegeben (public/plaetze.js)
 const DEFAULT_SETTINGS = { total_seats: 120, max_per_person: 4, registration_open: true, display_batch: 120, display_refill: 30, show_free: true };
 
-let storeOptions = {};
-/** Nur für Tests: anderen Speicher verwenden (z. B. lokalen BlobsServer). */
-export const useStoreOptions = (opts) => { storeOptions = opts; };
-const store = () => getStore({ name: 'infoabend', consistency: 'strong', ...storeOptions });
+export { useStoreOptions } from './store.mjs';
+const store = openStore;
 
 /**
  * Liest einen Eintrag, lässt `change` ihn verändern und schreibt ihn nur zurück, wenn ihn
@@ -336,3 +335,46 @@ export const json = (body, status = 200) =>
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
+
+// ---------------------------------------------------------------------------
+// Umzug Netlify → eigener Server (Coolify), siehe scripts/umzug.mjs und README „Umzug auf Coolify“
+// ---------------------------------------------------------------------------
+const MOVED = 'notes/moved';
+
+/** Namen aller Einträge des Speichers – für Umzug und Sicherung */
+export async function listKeys() {
+  const { blobs } = await store().list();
+  return blobs.map((b) => b.key).filter((k) => k !== MOVED);
+}
+
+/** Einträge als { schlüssel: inhalt } (je 25 gleichzeitig gelesen – bei Tausenden Besucher-Einträgen sonst zu langsam) */
+export async function exportEntries(keys) {
+  const s = store();
+  const entries = {};
+  for (let i = 0; i < keys.length; i += 25) {
+    const part = keys.slice(i, i + 25).filter((k) => k !== MOVED);
+    const values = await Promise.all(part.map((k) => s.get(k, { type: 'json' })));
+    part.forEach((k, j) => { if (values[j] !== null) entries[k] = values[j]; });
+  }
+  return entries;
+}
+
+/** Umzug: Einträge übernehmen (überschreibt gleichnamige) */
+export async function importEntries(entries) {
+  const s = store();
+  let n = 0;
+  for (const [key, value] of Object.entries(entries)) {
+    if (key === MOVED) continue;
+    await s.setJSON(key, value);
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Nach dem Umzug auf dem alten Netlify-Projekt gesetzt: { to: 'https://…', at }.
+ * Dann verschickt Netlify keine Mails mehr (sonst kämen sie doppelt) und reicht Anmeldungen an den
+ * neuen Server weiter – für alle, deren Gerät sich noch die alte Adresse gemerkt hat.
+ */
+export const movedTo = async () => (await store().get(MOVED, { type: 'json' }))?.to || null;
+export const markMoved = (to) => store().setJSON(MOVED, { to, at: new Date().toISOString() });

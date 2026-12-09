@@ -3,6 +3,7 @@ import { sendConfirmation, sendWaitlist } from '../lib/mail.mjs';
 import { calendarUrl } from '../lib/links.mjs';
 import { useSite } from '../lib/event.mjs';
 import { forwardQuestion, ASKME_MAX } from '../lib/askme.mjs';
+import { forwardIfMoved } from '../lib/moved.mjs';
 
 const str = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,8 +13,17 @@ export default async (req, context) => {
   useSite(context);
   if (req.method !== 'POST') return json({ error: 'Methode nicht erlaubt' }, 405);
 
+  const text = await req.text();
+  try {
+    const forwarded = await forwardIfMoved(req, '/api/register', text);
+    if (forwarded) return forwarded;
+  } catch (e) {
+    console.error('Weiterleiten an den neuen Server fehlgeschlagen', e);
+    return json({ error: 'Die Anmeldung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.' }, 502);
+  }
+
   let b;
-  try { b = await req.json(); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
+  try { b = JSON.parse(text); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
 
   // Honeypot gegen Spam-Bots
   if (str(b.website)) return json({ status: 'confirmed' });

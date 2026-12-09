@@ -189,6 +189,66 @@ dort sollte `baufinanz-dueren.de` mit grünem Haken stehen. Falls nicht: dort �
 **Gut zu wissen:** Meta sieht nur Besucher, die „Erlauben“ geklickt haben. Beispiel: 100 Anmeldungen, davon
 60 mit Einwilligung → Meta meldet etwa 60. Die echte Zahl steht immer in `/admin`.
 
+## Umzug auf Coolify (Kio-Server)
+
+Die Seite kann statt bei Netlify auf dem eigenen Coolify-Server laufen. Seite, Formular, `/admin`, Mails, QR-Kurzlinks
+und Zeitpläne funktionieren dort genauso. Neu sind nur drei Dateien: `server.mjs` (kleiner Webserver), `Dockerfile`
+(Bauanleitung für Coolify) und `netlify/lib/store.mjs` (Anmeldungen als Dateien im Ordner `/data` statt Netlify Blobs).
+
+**Beispiel – so sieht es auf dem Server aus:**
+
+| Datei in `/data` | Inhalt |
+|---|---|
+| `event.json` | Einstellungen + alle Anmeldungen (wie bisher „event“) |
+| `stats.json`, `visitors%2F3f9a….json`, `salt.json` | Besucherzähler |
+| `notes%2Fdigest.json` | Merkzettel (z. B. wann die Update-Mail zuletzt rausging) |
+
+### Schritt für Schritt
+
+**Reihenfolge ist wichtig:** erst die App auf Kio, dann die Anmeldungen kopieren, **zuletzt** die Domain umstellen.
+Solange die Domain noch auf Netlify zeigt, merken Besucher nichts.
+
+1. **Netlify auf den neuesten Stand bringen.** Diese Version muss auch auf Netlify live sein, sonst kann
+   das Umzugs-Skript dort nichts abholen (neue Aktionen `backup` und `moved` in `/api/admin`).
+2. **App in Coolify anlegen:** *+ New → Public Repository* → `https://github.com/NiklasSalentin/Infoabend`,
+   Branch = Live-Branch, Build Pack **Dockerfile**, Port **3000**.
+3. **Speicher einbinden** (sonst sind die Anmeldungen nach jedem Neustart weg!):
+   *Persistent Storage → + Add → Volume*, Destination Path **`/data`**.
+4. **Umgebungsvariablen** (*Environment Variables*) – dieselben Werte wie bei Netlify:
+
+   | Variable | Wert |
+   |---|---|
+   | `ADMIN_PASSWORD` | **gleich wie bei Netlify** (das Umzugs-Skript braucht es) |
+   | `SMTP_PASS` | Passwort von info@baufinanz-dueren.de |
+   | `SITE_URL` | `https://anmeldung.baufinanz-dueren.de` |
+   | `META_PIXEL_ID`, `GOOGLE_ADS_*`, `ANALYTICS_SALT`, `ASKME_URL` | nur falls bei Netlify gesetzt |
+
+   `DATA_DIR=/data` und `PORT=3000` stehen schon im Dockerfile.
+5. **Vorläufige Adresse** unter *Domains* eintragen, z. B. `https://anmeldung-neu.baufinanz-dueren.de`
+   (oder die von Coolify vorgeschlagene). **Deploy** drücken. Test: `…/api/status` zeigt `{"free":…}`.
+6. **Anmeldungen kopieren:** in Coolify *Terminal* öffnen und eingeben (Beispiel-Adresse aus Schritt 5):
+
+   ```
+   node scripts/umzug.mjs --fertig https://anmeldung-neu.baufinanz-dueren.de
+   ```
+
+   Das Skript holt alles von `baufiabend.netlify.app`, zeigt am Ende z. B. „113 Plätze gebucht …“ und schaltet
+   Netlify ab: **keine Mails mehr von Netlify** (sonst kämen Erinnerungen doppelt), und wer sich noch über
+   Netlify anmeldet, wird automatisch an Kio weitergereicht. Nur zum Ausprobieren ohne Abschalten:
+   `node scripts/umzug.mjs` (nochmal: mit `--ueberschreiben`). Danach in Coolify einmal **Restart**.
+7. **Vergleichen:** `/admin` auf der vorläufigen Adresse und auf `baufiabend.netlify.app/admin` – gleiche Zahlen?
+8. **Domain umstellen:** in Coolify die Domain `https://anmeldung.baufinanz-dueren.de` hinzufügen, beim
+   Domain-Anbieter (z. B. Strato) den Eintrag `anmeldung` auf die IP des Kio-Servers zeigen lassen. Coolify holt das
+   HTTPS-Zertifikat selbst. Prüfen: `curl -I https://anmeldung.baufinanz-dueren.de` zeigt **nicht** mehr
+   `server: Netlify`.
+9. **Datenschutz** (`public/datenschutz.html`, Abschnitt 9 „Hosting“): Netlify durch den Anbieter des Kio-Servers
+   ersetzen.
+10. Netlify-Projekt erst nach ein paar Tagen löschen (bis dahin reicht es verspätete Anmeldungen weiter).
+
+**Zeitpläne** (Erinnerungen alle 10 Min., Update-Mail stündlich) startet `server.mjs` selbst. Für einen Testserver
+ohne Mails: `JOBS=off`. Lokal ausprobieren: `DATA_DIR=./daten ADMIN_PASSWORD=test-passwort-123 npm start` →
+http://localhost:3000
+
 ## Bedienung im Alltag
 
 ### Plätze einstellen – `/admin`

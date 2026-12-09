@@ -10,7 +10,7 @@ const errors = [];
 const fail = (msg) => errors.push(msg);
 
 // 1. JavaScript im Browser fehlerfrei
-for (const f of ['public/app.js', 'public/admin.js', 'public/plaetze.js']) {
+for (const f of ['public/app.js', 'public/admin.js', 'public/plaetze.js', 'server.mjs', 'scripts/umzug.mjs']) {
   try {
     execFileSync(process.execPath, ['--check', f], { cwd: root, stdio: 'pipe' });
   } catch (e) {

@@ -1,9 +1,12 @@
 import { seatStatus, json } from '../lib/db.mjs';
+import { forwardIfMoved } from '../lib/moved.mjs';
 
 // GET /api/status – Restplätze für die Anzeige auf der Landingpage.
 // Bewusst nur die angezeigte Zahl (Kontingent, public/plaetze.js) – die echte Gesamtzahl steht nur in /admin.
-export default async () => {
+export default async (req) => {
   try {
+    const forwarded = await forwardIfMoved(req, '/api/status');
+    if (forwarded) return forwarded;
     const s = await seatStatus();
     return json({
       free: s.shown_free,

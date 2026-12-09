@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { seatStatus, listRegistrations, getRegistration, promoteRegistration, cancelRegistration, changeSeats, markInvited, deleteRegistration, updateSettings, resetStats, purgePersonalData, visitStats, stopReminders, readNote, json } from '../lib/db.mjs';
+import { seatStatus, listRegistrations, getRegistration, promoteRegistration, cancelRegistration, changeSeats, markInvited, deleteRegistration, updateSettings, resetStats, purgePersonalData, visitStats, stopReminders, readNote, listKeys, exportEntries, markMoved, json } from '../lib/db.mjs';
 import { sendConfirmation, sendSeatChange } from '../lib/mail.mjs';
 import { useSite, EVENT } from '../lib/event.mjs';
 import { runDigest, digestSettings, saveDigestSettings } from '../lib/digest.mjs';
@@ -145,6 +145,18 @@ async function handle(req, context) {
         return json({ error: `Mail konnte nicht verschickt werden: ${e.message}` }, 502);
       }
       if (reg.invite_pending) await markInvited(b.id);
+      return json({ ok: true });
+    }
+    case 'backup': {
+      // Umzug auf Coolify (scripts/umzug.mjs): ohne keys → Namen aller Einträge, mit keys → deren Inhalt
+      if (!Array.isArray(b.keys)) return json({ ok: true, keys: await listKeys() });
+      return json({ ok: true, entries: await exportEntries(b.keys.map(String).slice(0, 500)) });
+    }
+    case 'moved': {
+      // Nach dem Umzug: altes Projekt merkt sich die neue Adresse – keine Mails mehr von hier,
+      // Anmeldungen werden dorthin weitergereicht (netlify/lib/moved.mjs)
+      if (!/^https:\/\/[^/\s]+$/.test(String(b.to || ''))) return json({ error: 'Bitte die neue Adresse als https://… ohne / am Ende angeben' }, 400);
+      await markMoved(String(b.to));
       return json({ ok: true });
     }
     default:
