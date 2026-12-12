@@ -12,6 +12,8 @@ import { validToken } from '../lib/reminders.mjs';
 import { EVENT, useSite } from '../lib/event.mjs';
 
 const seatsText = (n) => `${n} ${n === 1 ? 'Platz' : 'Plätze'}`;
+// Phase „vormerken“ (event.mjs): /absagen löscht die Vormerkung („Hier austragen“ in der Mail „Sie sind vorgemerkt“)
+const VORMERKEN = EVENT.phase === 'vormerken';
 
 function page(title, content, status = 200) {
   return new Response(`<!doctype html>
@@ -44,9 +46,11 @@ function page(title, content, status = 200) {
 const contact = `<p class="note">Fragen? Rufen Sie uns an: <a href="tel:+491726075100">${EVENT.phone}</a> oder schreiben Sie an
   <a href="mailto:${EVENT.notifyEmail}">${EVENT.notifyEmail}</a>.</p>`;
 const invalid = () => page('Link nicht gültig', `<p>Dieser Link ist leider nicht (mehr) gültig – vielleicht wurde er beim Kopieren
-  abgeschnitten. Antworten Sie einfach auf die Erinnerungs-Mail, dann kümmern wir uns darum.</p>${contact}`, 400);
-const booking = (r) => `<div class="legal-box"><p><strong>${esc(r.name)}</strong> · ${seatsText(r.seats)}<br>
-  ${EVENT.dateLabel} · Einlass ${EVENT.admission} · ${EVENT.venue}</p></div>`;
+  abgeschnitten. Antworten Sie einfach auf unsere E-Mail, dann kümmern wir uns darum.</p>${contact}`, 400);
+const booking = (r) => (VORMERKEN
+  ? `<div class="legal-box"><p><strong>${esc(r.name)}</strong> · vorgemerkt für den nächsten Infoabend</p></div>`
+  : `<div class="legal-box"><p><strong>${esc(r.name)}</strong> · ${seatsText(r.seats)}<br>
+  ${EVENT.dateLabel} · Einlass ${EVENT.admission} · ${EVENT.venue}</p></div>`);
 
 // Test-Mail aus /admin: Links zeigen die Seiten, ändern aber nichts
 const SAMPLE = { id: 'test', name: 'Maria Muster', seats: 2, status: 'confirmed' };
@@ -60,6 +64,25 @@ export default async (req, context) => {
   const isTest = id === 'test';
   const reg = isTest ? SAMPLE : await getRegistration(id);
   const post = req.method === 'POST';
+
+  if (purpose === 'absagen' && VORMERKEN) {
+    // Vormerkung löschen – der Klick auf den Link allein ändert nichts, erst der Knopf
+    if (!reg || reg.status === 'cancelled') {
+      return page('Bereits ausgetragen', `<p>Ihre Vormerkung ist bereits gelöscht – Sie bekommen keine E-Mail zum nächsten Infoabend.</p>
+        <p><a class="link-arrow" href="/">Zur Seite</a></p>${contact}`);
+    }
+    if (!post) {
+      return page('Vormerkung löschen?', `<p>Sie bekommen dann keine E-Mail von uns, wenn der Termin für den nächsten Infoabend feststeht.</p>${booking(reg)}
+        <form method="post" class="termin-actions">
+          <button class="button-main" type="submit">Ja, Vormerkung löschen</button>
+          <a class="btn btn-outline" href="/">Nein, vorgemerkt bleiben</a>
+        </form>${contact}`);
+    }
+    if (!isTest) await cancelRegistration(id, 'link');
+    return page('Vormerkung gelöscht', `<p>Erledigt – Sie bekommen keine E-Mail zum nächsten Infoabend.${isTest ? ' <strong>(Beispiel aus der Test-Mail – es wurde nichts geändert.)</strong>' : ''}</p>
+      <p>Sie möchten trotzdem über Ihre Finanzierung sprechen? Wir nehmen uns gern Zeit für Sie.</p>
+      <p class="termin-actions"><a class="btn btn-primary" href="${EVENT.contactUrl}">Persönliche Beratung buchen</a></p>${contact}`);
+  }
 
   if (purpose === 'absagen') {
     if (!reg || reg.status === 'cancelled') {

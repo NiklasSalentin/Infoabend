@@ -48,10 +48,22 @@ const app = read('public/app.js');
 const [, y, m, d] = EVENT.startUtc.match(/^(\d{4})(\d{2})(\d{2})T/);
 const same = (where, text, needle, hint) => { if (!text.includes(needle)) fail(`${where}: „${needle}“ nicht gefunden – ${hint}`); };
 const hint = 'Datum/Uhrzeit stehen in netlify/lib/event.mjs, public/index.html und public/app.js und müssen überall gleich sein.';
-same('public/index.html', html, `Einlass ${EVENT.admission}`, hint);
-same('public/index.html', html, `um ${EVENT.start} losgeht`, hint);
-same('public/index.html', html, `${d}.${m}.${y}`, hint);
-same('public/index.html', html, `datetime="${y}-${m}-${d}`, hint);
+if (EVENT.phase === 'vormerken') {
+  // Nach dem Abend: Seite wirbt für den nächsten Termin – der alte Termin darf nicht mehr auf der Seite stehen,
+  // und Seite (data-phase) und Server (event.mjs → phase) müssen dieselbe Phase haben
+  const stale = 'netlify/lib/event.mjs steht auf phase: „vormerken“ – alte Termin-Angaben gehören nicht mehr auf die Seite (oder phase auf „anmeldung“ stellen).';
+  for (const needle of [`Einlass ${EVENT.admission}`, `um ${EVENT.start} losgeht`, `${d}.${m}.${y}`, `datetime="${y}-${m}-${d}`]) {
+    if (html.includes(needle)) fail(`public/index.html: „${needle}“ steht noch auf der Seite – ${stale}`);
+  }
+  same('public/index.html', html, 'data-phase="vormerken"', 'netlify/lib/event.mjs steht auf phase: „vormerken“, dann braucht <body> in public/index.html data-phase="vormerken" (public/app.js richtet sich danach).');
+  same('public/index.html', html, 'In Planung', 'In der Phase „vormerken“ muss das Datumsfeld „In Planung“ zeigen.');
+} else {
+  if (html.includes('data-phase="vormerken"')) fail('public/index.html: <body data-phase="vormerken"> – aber netlify/lib/event.mjs steht auf phase: „anmeldung“. Beides muss zusammenpassen.');
+  same('public/index.html', html, `Einlass ${EVENT.admission}`, hint);
+  same('public/index.html', html, `um ${EVENT.start} losgeht`, hint);
+  same('public/index.html', html, `${d}.${m}.${y}`, hint);
+  same('public/index.html', html, `datetime="${y}-${m}-${d}`, hint);
+}
 same('public/app.js', app, `'${y}-${m}-${d}T`, hint); // eventDate (Meta-Pixel)
 
 // 5b. Erinnerungs-Mails: Termine der Reihe nach und vor Beginn des Abends

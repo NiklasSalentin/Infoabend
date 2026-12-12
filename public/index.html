@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Infoabend: Wie können wir uns heute noch ein Eigenheim leisten? | Baufinanz Düren</title>
-<meta name="description" content="Kostenloser Infoabend am 9. Dezember 2026 in der Festhalle Birkesdorf: Vom ersten Kontakt mit dem Makler bis zum Notartermin. Jetzt Platz sichern!">
-<meta property="og:title" content="Wie können wir uns heute noch ein Eigenheim leisten? – Infoabend am 9.12.2026">
-<meta property="og:description" content="Vom ersten Kontakt mit dem Makler bis zum Notartermin – der große Infoabend rund um Ihre Finanzierung. Teilnahme kostenlos.">
+<meta name="description" content="Der nächste Infoabend der Baufinanz Düren ist schon in Planung: Vom ersten Kontakt mit dem Makler bis zum Notartermin. Jetzt eintragen und auf dem Laufenden bleiben!">
+<meta property="og:title" content="Wie können wir uns heute noch ein Eigenheim leisten? – der nächste Infoabend ist in Planung">
+<meta property="og:description" content="Vom ersten Kontakt mit dem Makler bis zum Notartermin – der große Infoabend rund um Ihre Finanzierung. Jetzt eintragen, wir informieren Sie über den nächsten Termin.">
 <meta property="og:image" content="https://anmeldung.baufinanz-dueren.de/assets/og-baufinanz.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,7 +23,9 @@
 <link rel="preload" href="/assets/fonts/raleway-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<!-- data-phase="vormerken": nach dem Abend – Seite wirbt für den nächsten Termin, Formular nur Name + E-Mail (public/app.js);
+     Schalter dazu in netlify/lib/event.mjs (phase). Zurück zur Anmeldung: Attribut entfernen + Datumsfeld wiederherstellen (README). -->
+<body data-phase="vormerken">
 
 <!-- KOPF: nur das Logo (ohne Menü) – scrollt mit der Seite nach oben weg -->
 <header class="site-header">
@@ -49,27 +51,18 @@
 
   <section class="eckdaten">
     <div class="container eckdaten-row">
+      <!-- Phase „vormerken“: statt Datum/Einlass/Ort steht hier „In Planung“ (Design wie das Datumsfeld vom Plakat).
+           Das frühere Datumsfeld mit Termin, Einlass und Ort: git show ba87c25:public/index.html -->
       <div class="date-box">
         <div class="date-top">
-          <span class="weekday">Mittwoch</span>
-          <time class="date" datetime="2026-12-09T18:00">09.12.2026</time>
+          <span class="weekday">Nächster Infoabend</span>
+          <span class="date">In Planung</span>
         </div>
         <div class="date-line"></div>
         <div class="date-details">
           <div class="date-item">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#D9B56C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span class="date-strong">Einlass 18:00 Uhr</span>
-          </div>
-          <div class="date-item">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#D9B56C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-            <details class="nav-choice">
-              <summary><span class="date-strong">Festhalle Birkesdorf</span><span class="date-sub">An der Festhalle 3 · 52353 Düren-Birkesdorf</span></summary>
-              <div class="nav-menu" role="menu">
-                <span class="nav-menu-title">Navigation öffnen mit …</span>
-                <a role="menuitem" href="https://www.google.com/maps/dir/?api=1&amp;destination=Festhalle+Birkesdorf%2C+An+der+Festhalle+3%2C+52353+D%C3%BCren" target="_blank" rel="noopener" data-nav="google">Google Maps</a>
-                <a role="menuitem" href="https://maps.apple.com/?daddr=An+der+Festhalle+3%2C+52353+D%C3%BCren&amp;q=Festhalle+Birkesdorf" target="_blank" rel="noopener" data-nav="apple">Apple Karten</a>
-              </div>
-            </details>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#D9B56C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+            <span><span class="date-strong">Melden Sie sich an und bleiben Sie auf dem Laufenden</span><span class="date-sub">Sobald der Termin feststeht, informieren wir Sie per E-Mail.</span></span>
           </div>
         </div>
       </div>
@@ -81,15 +74,20 @@
 
   <section id="anmeldung" class="signup">
     <div class="container">
-      <h2>Jetzt <span class="h2-alt-text">anmelden</span></h2>
+      <h2>Auf dem Laufenden <span class="h2-alt-text">bleiben</span></h2>
+      <p class="signup-intro">Der nächste Infoabend ist schon in Planung. Tragen Sie sich ein – wir informieren Sie per E-Mail, sobald der Termin feststeht.</p>
       <p class="seat-hint" id="seat-hint"></p>
 
       <form id="form" novalidate>
         <div class="grid">
           <label>Name*<input name="name" autocomplete="name" required></label>
           <label>E-Mail*<input name="email" type="email" autocomplete="email" required></label>
-          <label class="span2">Telefonnummer*<input name="phone" type="tel" autocomplete="tel" required></label>
         </div>
+        <!-- Telefonnummer: in der Phase „vormerken“ abgeschaltet (nur Name + E-Mail). Wieder einschalten: Zeile in die Zeile
+             oben verschieben und „hidden disabled“ entfernen – mit „required“ und class="span2". -->
+        <fieldset class="form-off" hidden disabled>
+          <div class="grid"><label class="span2">Telefonnummer*<input name="phone" type="tel" autocomplete="tel"></label></div>
+        </fieldset>
         <!-- Adresse ergänzen: abgeschaltet (Wunsch Nov. 2026). Wieder einschalten: „hidden disabled“ am fieldset entfernen. -->
         <fieldset class="form-off" hidden disabled>
           <details class="address-toggle">
@@ -105,12 +103,15 @@
             <p class="note address-note">Wir nutzen Ihre Adresse, um Sie persönlich zu kontaktieren – auch per Post, z. B. mit Informationen rund um Baufinanzierung. Dem können Sie jederzeit widersprechen, z. B. per E-Mail an info@baufinanz-dueren.de. <a href="/datenschutz" target="_blank" rel="noopener">Mehr dazu</a></p>
           </details>
         </fieldset>
-        <div class="grid">
-          <label class="span2">Anzahl Begleitpersonen*
-            <select name="seats" id="seats"><option value="1">Keine</option></select>
-          </label>
-        </div>
-        <div id="companions" class="grid" hidden></div>
+        <!-- Begleitpersonen: in der Phase „vormerken“ abgeschaltet (keine Plätze). Wieder einschalten: „hidden disabled“ entfernen. -->
+        <fieldset class="form-off" hidden disabled>
+          <div class="grid">
+            <label class="span2">Anzahl Begleitpersonen*
+              <select name="seats" id="seats"><option value="1">Keine</option></select>
+            </label>
+          </div>
+          <div id="companions" class="grid" hidden></div>
+        </fieldset>
 
         <!-- Fragen vorab: abgeschaltet (Wunsch Nov. 2026). Wieder einschalten: „hidden disabled“ am fieldset entfernen. -->
         <fieldset class="form-off" hidden disabled>
@@ -120,19 +121,20 @@
         </fieldset>
 
         <label class="check small"><input type="checkbox" name="privacyConsent" required>
-          <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise</a> zur Kenntnis genommen – einschließlich der Hinweise zu den Erinnerungs-Mails.*</span></label>
+          <span>Ich habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise</a> zur Kenntnis genommen und möchte per E-Mail informiert werden, sobald der Termin für den nächsten Infoabend feststeht.*</span></label>
 
         <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
         <p class="error" id="error" role="alert"></p>
-        <button class="button-main button-block" id="submit" type="submit">Platz reservieren</button>
-        <p class="note center">* Pflichtfeld · Die Teilnahme ist kostenlos.</p>
+        <button class="button-main button-block" id="submit" type="submit">Jetzt eintragen</button>
+        <p class="note center">* Pflichtfeld · Kostenlos und unverbindlich – nur die Info zum nächsten Termin, kein Newsletter.</p>
       </form>
 
       <div id="success" class="result" hidden>
-        <h3>Vielen Dank, Sie sind angemeldet!</h3>
-        <p>Ihre Bestätigung mit allen Infos ist per E-Mail unterwegs. Tragen Sie sich den Termin direkt in Ihren Kalender ein:</p>
-        <p class="result-buttons"><a class="btn btn-primary" id="gcal" href="/kalender" target="_blank" rel="noopener">Termin in den Kalender eintragen</a></p>
+        <h3>Vielen Dank, Sie sind vorgemerkt!</h3>
+        <p>Sobald der Termin für den nächsten Infoabend feststeht, bekommen Sie von uns eine E-Mail – dann können Sie sich direkt Ihren Platz sichern.</p>
+        <!-- Kalender-Knopf: erst wieder, wenn ein Termin steht (Phase „anmeldung“) -->
+        <p class="result-buttons" hidden><a class="btn btn-primary" id="gcal" href="/kalender" target="_blank" rel="noopener">Termin in den Kalender eintragen</a></p>
       </div>
       <div id="waitlisted" class="result" hidden>
         <h3>Sie stehen auf der Warteliste</h3>
@@ -159,18 +161,8 @@
     </div>
   </section>
 
-  <section class="venue">
-    <div class="container two-col">
-      <img class="photo venue-logo" src="/assets/festhalle.png" width="315" height="172" alt="Festhalle Birkesdorf – dat is heimat" loading="lazy">
-      <div>
-        <p class="gradient-box">Festhalle Birkesdorf</p>
-        <h2>Ankommen &amp; <strong>Platz nehmen</strong></h2>
-        <p>Kommen Sie an und nehmen Sie bei freier Platzwahl Platz, bevor es um 18:30 Uhr losgeht. Direkt an der Festhalle stehen ausreichend kostenlose Parkplätze zur Verfügung.</p>
-        <p><strong>Festhalle Birkesdorf</strong><br>An der Festhalle 3, 52353 Düren-Birkesdorf</p>
-        <p><a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Festhalle+Birkesdorf+An+der+Festhalle+3+52353+D%C3%BCren" target="_blank" rel="noopener">Route planen</a></p>
-      </div>
-    </div>
-  </section>
+  <!-- Abschnitt „Festhalle Birkesdorf – Ankommen & Platz nehmen“ in der Phase „vormerken“ entfernt (Ort und Uhrzeit des
+       nächsten Abends stehen noch nicht fest). Wiederherstellen: git show ba87c25:public/index.html -->
 </main>
 
 <!-- FUSS: 1:1 wie baufinanz-dueren.de -->

@@ -5,6 +5,10 @@ const seatsSel = $('#seats');
 const companionBox = $('#companions');
 let state = { free: null, maxPerPerson: 1, open: true };
 
+// Phase „vormerken“ (nach dem Abend, siehe netlify/lib/event.mjs): nur Name + E-Mail, keine Plätze, kein Schild
+// „Noch … Plätze frei“, Knopf „Jetzt eintragen“. Beispiel: Frau Müller trägt sich ein → „Vielen Dank, Sie sind vorgemerkt!“
+const VORMERKEN = document.body.dataset.phase === 'vormerken';
+
 // Werbekanal aus dem QR-Code (z. B. /zeitung → ?utm_source=zeitung) – nur aus der Adresse gelesen,
 // bewusst nichts im Browser gespeichert
 const source = new URLSearchParams(location.search).get('utm_source') || '';
@@ -17,9 +21,10 @@ try {
 // Termin des Abends (für das Meta-Pixel-Ereignis unten)
 const eventDate = new Date('2026-12-09T18:00:00+01:00');
 
-// Meta-Pixel: Name des Abends für das Ereignis „Lead“, z. B. „Infoabend 09.12.2026“ (Datum aus eventDate)
+// Meta-Pixel: Name des Abends für das Ereignis „Lead“, z. B. „Infoabend 09.12.2026“ (Datum aus eventDate);
+// in der Phase „vormerken“: „Vormerkung nächster Infoabend“
 const metaLead = (status) => window.metaTrack?.('Lead', {
-  content_name: `Infoabend ${eventDate.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })}`,
+  content_name: VORMERKEN ? 'Vormerkung nächster Infoabend' : `Infoabend ${eventDate.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })}`,
   content_category: status, // 'Anmeldung' oder 'Warteliste' – zum Unterscheiden im Events Manager
 });
 
@@ -28,6 +33,7 @@ const metaLead = (status) => window.metaTrack?.('Lead', {
 const waitlistMode = () => !state.open ? false : state.free === 0;
 
 function renderSeats() {
+  if (VORMERKEN) return; // Auswahl ist ausgeblendet, es zählt immer 1 Eintrag
   const max = waitlistMode() ? state.maxPerPerson : Math.max(1, Math.min(state.maxPerPerson, state.free ?? state.maxPerPerson));
   const current = Number(seatsSel.value) || 1;
   seatsSel.innerHTML = '';
@@ -75,10 +81,13 @@ document.querySelectorAll('a[href="#anmeldung"]').forEach((a) => a.addEventListe
 if (location.hash === '#anmeldung') history.replaceState(null, '', location.pathname + location.search);
 
 // Navigations-Auswahl (Google Maps / Apple Karten): schließen bei Klick daneben oder Escape
+// (gibt es in der Phase „vormerken“ nicht – dann steht kein Ort im Datumsfeld)
 const navChoice = $('.nav-choice');
-document.addEventListener('click', (e) => { if (navChoice.open && !navChoice.contains(e.target)) navChoice.open = false; });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') navChoice.open = false; });
-navChoice.querySelectorAll('a[data-nav]').forEach((a) => a.addEventListener('click', () => { navChoice.open = false; }));
+if (navChoice) {
+  document.addEventListener('click', (e) => { if (navChoice.open && !navChoice.contains(e.target)) navChoice.open = false; });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') navChoice.open = false; });
+  navChoice.querySelectorAll('a[data-nav]').forEach((a) => a.addEventListener('click', () => { navChoice.open = false; }));
+}
 
 // Zeichenzähler für „Ihre Fragen vorab“ (max. 300 – so viel nimmt die Fragen-App an)
 const questionsField = form.elements.questions;
@@ -105,6 +114,13 @@ async function loadStatus() {
     $('#seat-counter').textContent = s.attendees ?? '';
     const hint = $('#seat-hint');
     const btn = $('#submit');
+    if (VORMERKEN) {
+      // Kein Schild, kein Platz-Hinweis – nur eintragen; „Anmeldung geschlossen“ in /admin sperrt auch das Eintragen
+      $('#seats-badge').hidden = true;
+      if (!s.open) { hint.textContent = 'Das Eintragen ist derzeit nicht möglich.'; form.hidden = true; }
+      else hint.textContent = '';
+      return;
+    }
     if (!s.open) {
       hint.textContent = 'Die Anmeldung ist derzeit geschlossen.';
       form.hidden = true;
@@ -132,13 +148,13 @@ form.addEventListener('submit', async (e) => {
   const f = form.elements;
   const body = {
     name: f.name.value, email: f.email.value, phone: f.phone.value,
-    seats: Number(seatsSel.value),
-    companions: [...companionBox.querySelectorAll('input')].map((i) => i.value),
+    seats: VORMERKEN ? 1 : Number(seatsSel.value),
+    companions: VORMERKEN ? [] : [...companionBox.querySelectorAll('input')].map((i) => i.value),
     street: f.street.value, houseNumber: f.houseNumber.value, zip: f.zip.value, city: f.city.value,
     privacyConsent: f.privacyConsent.checked,
     questions: f.questions.value,
     website: f.website.value,
-    waitlist: waitlistMode(),
+    waitlist: VORMERKEN ? false : waitlistMode(),
     source,
   };
 
@@ -150,7 +166,7 @@ form.addEventListener('submit', async (e) => {
     if (data.status === 'confirmed' || data.status === 'waitlist') {
       if (data.calendarUrl) $('#gcal').href = data.calendarUrl; // persönlicher Kalender-Link (für /admin)
       // Meta-Pixel (nur mit Einwilligung): erfolgreiche Anmeldung bzw. Warteliste als „Lead“ melden
-      metaLead(data.status === 'confirmed' ? 'Anmeldung' : 'Warteliste');
+      metaLead(VORMERKEN ? 'Vormerkung' : data.status === 'confirmed' ? 'Anmeldung' : 'Warteliste');
       // Google Ads (nur mit Einwilligung): Conversion „Anmeldung Infoabend“ – nur bei bestätigter Anmeldung
       if (data.status === 'confirmed') window.adsConversion?.();
       form.hidden = true;

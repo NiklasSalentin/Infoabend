@@ -179,6 +179,7 @@ p { margin: 0 0 1em; }
 .signup h2 { margin-bottom: .3em; }
 /* Formular steht direkt unter dem Datumsfeld (Wunsch Nov. 2026) – kein großer Abstand dazwischen */
 .eckdaten + .signup { padding-top: 24px; }
+.signup-intro { max-width: 760px; margin: 0 0 18px; font-size: 18px; line-height: 1.5em; } /* Phase „vormerken“: Satz unter „Auf dem Laufenden bleiben“ */
 .seat-hint { color: var(--secondary); font-weight: 700; }
 .seat-hint:empty { display: none; } /* leer, wenn freie Plätze ausgeschaltet */
 form { margin-top: 24px; padding: 36px; border-radius: var(--radius-lg); background: var(--white); box-shadow: 0 10px 30px rgba(26,53,105,.08); }
@@ -390,6 +391,8 @@ legend { padding: 0 6px; font-size: 16px; font-weight: 700; color: var(--primary
   .date-line { display: none; } /* Trennlinie würde unter dem Siegel durchlaufen */
   .seal { top: 14px; bottom: auto; right: calc(var(--pad-x) + 14px); }
   .seal img { height: 92px; }
+  /* Phase „vormerken“: der Satz unter „In Planung“ ist lang – erst unter dem Siegel beginnen, sonst läuft er dahinter durch */
+  [data-phase="vormerken"] .date-top { min-height: 92px; justify-content: center; }
   .eckdaten { padding-bottom: 8px; }
   .eckdaten + .signup { padding-top: 14px; }
   .signup h2 { margin-bottom: 0; }

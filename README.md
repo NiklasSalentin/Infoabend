@@ -189,6 +189,33 @@ dort sollte `baufinanz-dueren.de` mit grünem Haken stehen. Falls nicht: dort �
 **Gut zu wissen:** Meta sieht nur Besucher, die „Erlauben“ geklickt haben. Beispiel: 100 Anmeldungen, davon
 60 mit Einwilligung → Meta meldet etwa 60. Die echte Zahl steht immer in `/admin`.
 
+## Phase „Vormerken“ – nach dem Abend (seit 12.12.2026)
+
+Der Infoabend am 9.12.2026 hat stattgefunden. Die Seite läuft weiter und wirbt für den **nächsten** Abend:
+Im Datumsfeld steht „Nächster Infoabend – **In Planung**“, darunter „Auf dem Laufenden bleiben“ mit nur **Name + E-Mail**.
+Wer sich einträgt, wird informiert, sobald der neue Termin feststeht.
+
+**Beispiel:** Frau Müller scannt den QR-Code aus der Zeitung → trägt Name und E-Mail ein → „Vielen Dank, Sie sind
+vorgemerkt!“ → in `/admin` erscheint sie in der Liste (1 Platz, Kanal „zeitung“). Sobald ihr den Termin habt, schickt ihr
+den Vorgemerkten eine Mail (Liste per **CSV exportieren** in `/admin`).
+
+| Was | Wo |
+|---|---|
+| Schalter der Phase (`'vormerken'` / `'anmeldung'`) | `netlify/lib/event.mjs` → `phase`; die Seite trägt dazu `<body data-phase="vormerken">` in `public/index.html` – `npm run check` prüft, dass beides zusammenpasst |
+| Mail „Sie sind vorgemerkt“ (statt der Bestätigung) | `interestHtml` in `netlify/lib/mail.mjs`, Vorschau in `/admin` → Mails. **Freigabe:** `event.mjs` → `mailStatus.vormerkung` (`'entwurf'` = es geht keine Mail raus, das Eintragen klappt trotzdem) |
+| Austragen („Hier austragen“ in der Mail) | `/absagen` in `netlify/functions/termin.mjs` → löscht die Vormerkung (Status „storniert“) |
+| Keine Plätze, keine Begleitung, keine Telefonnummer, keine Warteliste, keine Erinnerungen | `public/app.js` (`VORMERKEN`), `netlify/functions/register.mjs` (`VORMERKEN`) – jeder Eintrag zählt als 1 Platz |
+
+**Zurück zur Anmeldung, wenn der neue Termin steht:**
+
+1. `netlify/lib/event.mjs`: `phase: 'anmeldung'`, Datum/Uhrzeiten/Ort aktualisieren (`dateLabel`, `admission`, `start`,
+   `startUtc`, `endUtc`, `venue`, `address`, Karten-Links), Erinnerungen neu planen (`reminders`, `mailStatus`).
+2. `public/index.html`: `data-phase="vormerken"` am `<body>` entfernen, Datumsfeld und Abschnitt „Festhalle“ wiederherstellen
+   (`git show ba87c25:public/index.html`), Telefon und Begleitpersonen wieder einschalten (`hidden disabled` entfernen), Überschrift
+   „Jetzt anmelden“, Knopf „Platz reservieren“, Erfolgsmeldung mit Kalender-Knopf, Meta-Beschreibung.
+3. `public/app.js`: `eventDate` auf den neuen Termin. `public/datenschutz.html`: Einleitung und Abschnitt 2 anpassen.
+4. `npm run check` – prüft, dass Datum und Uhrzeiten überall gleich sind.
+
 ## Umzug auf Coolify (Kio-Server)
 
 Die Seite kann statt bei Netlify auf dem eigenen Coolify-Server laufen. Seite, Formular, `/admin`, Mails, QR-Kurzlinks

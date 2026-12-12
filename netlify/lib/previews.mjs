@@ -3,6 +3,7 @@
 import { EVENT } from './event.mjs';
 import {
   confirmationHtml, seatChangeHtml, seatChangeSubject, waitlistHtml, reminderHtml, reminderSubject, calendarReminderHtml, calendarReminderSubject, digestHtml,
+  interestHtml, interestSubject,
 } from './mail.mjs';
 
 const SAMPLE = { id: 'beispiel', name: 'Maria Muster', seats: 2, companions: ['Peter Muster'] };
@@ -13,7 +14,9 @@ const released = (key) => EVENT.mailStatus?.[key] === 'freigegeben';
 /** Liste aller Mails mit Anlass und Status (für /admin) */
 export function mailCatalog() {
   return [
-    { key: 'bestaetigung', name: 'Bestätigung', when: 'sofort nach der Anmeldung', status: 'aktiv' },
+    // Phase „vormerken“ (event.mjs): statt der Bestätigung geht diese Mail raus – sobald sie freigegeben ist
+    { key: 'vormerkung', name: 'Vormerkung (nächster Infoabend)', when: 'sofort nach dem Eintragen, solange die Seite in der Phase „vormerken“ ist', status: EVENT.phase === 'vormerken' ? (released('vormerkung') ? 'aktiv' : 'entwurf') : 'inaktiv' },
+    { key: 'bestaetigung', name: 'Bestätigung', when: 'sofort nach der Anmeldung', status: EVENT.phase === 'vormerken' ? 'inaktiv' : 'aktiv' },
     { key: 'nachgerueckt', name: 'Bestätigung nach Nachrücken', when: 'wenn ein Platz frei wird und jemand von der Warteliste nachrückt', status: 'aktiv' },
     { key: 'aenderung', name: 'Platz hinzugefügt', when: 'nach „Plätze ändern“ in /admin, wenn das Häkchen „Gast per E-Mail informieren“ gesetzt ist', status: released('aenderung') ? 'aktiv' : 'entwurf' },
     { key: 'warteliste', name: 'Warteliste', when: 'sofort nach einer Anmeldung auf die Warteliste', status: 'aktiv' },
@@ -29,6 +32,7 @@ export function mailCatalog() {
 /** Betreff + HTML einer Mail mit Beispiel-Daten. key aus mailCatalog() */
 export function previewMail(key) {
   const day = 864e5;
+  if (key === 'vormerkung') return { subject: interestSubject(), html: interestHtml({ ...SAMPLE, seats: 1, companions: [] }, LINKS) };
   if (key === 'bestaetigung') return { subject: 'Ihr Sitzplatz ist gesichert!', html: confirmationHtml(SAMPLE, LINKS) };
   if (key === 'nachgerueckt') {
     return { subject: 'Gute Nachricht: Ihr Sitzplatz ist gesichert!', html: confirmationHtml({ ...SAMPLE, promoted_at: new Date().toISOString() }, LINKS) };

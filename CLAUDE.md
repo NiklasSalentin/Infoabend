@@ -3,6 +3,10 @@
 Anmeldeseite für den Infoabend der Baufinanz Düren am 9. Dezember 2026, live unter
 https://anmeldung.baufinanz-dueren.de (Netlify-Projekt `baufiabend`).
 
+**Seit 12.12.2026 (Abend vorbei): Phase „vormerken“** – die Seite wirbt für den nächsten Abend („In Planung“), Besucher tragen
+nur Name + E-Mail ein und werden informiert, sobald der Termin steht. Schalter: `netlify/lib/event.mjs` → `phase`
+(+ `<body data-phase="vormerken">` in `public/index.html`). Zurück zur Anmeldung: README „Phase Vormerken“.
+
 ## Wie Änderungen live gehen
 
 - Live-Branch: **`claude/relaxed-cannon-2kqiie`**. Netlify veröffentlicht jeden Push darauf
@@ -47,11 +51,12 @@ https://anmeldung.baufinanz-dueren.de (Netlify-Projekt `baufiabend`).
 | Plätze, Max. pro Person, Warteliste, knappe Anzeige | keine Datei – Verwaltung unter `/admin` |
 | Plätze nachbuchen / ändern („Plätze ändern“ je Anmeldung in `/admin`) | Logik `changeSeats` in `netlify/lib/db.mjs` (Verlauf `seat_changes`), Aktion `seats` in `netlify/functions/admin.mjs`, Fenster in `public/admin.html`/`admin.js`, kurze Mail „Ein weiterer Platz für Sie“ = `seatChangeHtml`/`sendSeatChange` in `netlify/lib/mail.mjs` |
 | Rechenregel „angezeigte freie Plätze“ (Seite + `/admin`) | `public/plaetze.js` |
+| Phase „vormerken“ (nach dem Abend): Datumsfeld „In Planung“, Formular nur Name + E-Mail, Mail „Sie sind vorgemerkt“, Austragen | `netlify/lib/event.mjs` (`phase`, `mailStatus.vormerkung`), `public/index.html` (`data-phase`), `public/app.js` (`VORMERKEN`), `netlify/functions/register.mjs`, `interestHtml`/`sendInterest` in `netlify/lib/mail.mjs`, `/absagen` in `netlify/functions/termin.mjs`, Vorschau `netlify/lib/previews.mjs` – Anleitung README „Phase Vormerken“ |
 
 ## Regeln
 
 - **Datum und Uhrzeiten** stehen an mehreren Stellen und müssen gleich bleiben
-  (`npm run check` prüft das): `netlify/lib/event.mjs` (`dateLabel`, `admission`, `start`,
+  (`npm run check` prüft das; in der Phase „vormerken“ prüft es stattdessen, dass der alte Termin **nicht** mehr auf der Seite steht): `netlify/lib/event.mjs` (`dateLabel`, `admission`, `start`,
   `startUtc`, `endUtc`), `public/index.html` (Datumsfeld, „Einlass …“, „… um 18:30 Uhr losgeht“,
   Meta-Beschreibung), `public/app.js` (`eventDate` für den Countdown); Kalender und Mail lesen alles aus `event.mjs`. Kalenderzeiten in UTC: im Dezember
   deutsche Zeit minus 1 Stunde (18:00 → `170000Z`).

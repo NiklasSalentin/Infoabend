@@ -359,6 +359,57 @@ export async function sendWaitlist(reg) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Vormerkung (Phase „vormerken“ in event.mjs, nach dem Abend): kurze Mail nach dem Eintragen – kein Termin,
+// keine Plätze, kein Kalender. Freigabe: event.mjs → mailStatus.vormerkung (Vorschau in /admin).
+// Beispiel: Maria Muster trägt sich ein → „Vielen Dank, Maria!“ … „Sobald Termin und Ort feststehen, bekommen Sie eine E-Mail.“
+// ---------------------------------------------------------------------------
+export const interestSubject = () => 'Sie sind vorgemerkt – der nächste Infoabend ist in Planung';
+
+/** unsubscribeUrl = Link „Hier austragen“ (Vormerkung löschen, Seite /absagen) */
+export function interestHtml(reg, { unsubscribeUrl }) {
+  return layout({
+    preheader: 'Der nächste Infoabend ist schon in Planung – wir informieren Sie, sobald der Termin feststeht.',
+    hero: heroTitle(`Vielen Dank, ${firstName(reg.name)}!`, '✓ Vorgemerkt', `Der nächste Infoabend „${EVENT.title}“ ist schon in Planung.`),
+    body: `
+      <p style="margin:0 0 14px">Hallo ${esc(reg.name)},</p>
+      <p style="margin:0 0 22px">schön, dass Sie dabei sein möchten! Wir planen gerade den nächsten Infoabend rund um Ihre Finanzierung –
+      vom ersten Kontakt mit dem Makler bis zum Notartermin. <strong>Sobald Termin und Ort feststehen, bekommen Sie von uns eine
+      E-Mail</strong> und können sich direkt Ihren Platz sichern.</p>
+
+      <p style="margin:0 0 12px;color:${C.blue};font-size:18px;font-weight:700">Gut zu wissen</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${tip('Kostenlos', 'die Teilnahme am Infoabend kostet nichts.')}
+        ${tip('Kein Newsletter', 'Sie bekommen von uns nur die Info zum nächsten Termin – sonst nichts.')}
+        ${tip('Fragen vorab?', 'antworten Sie einfach auf diese E-Mail.')}
+      </table>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 22px;background:${C.light};border-radius:14px"><tr><td style="padding:20px 22px;font-family:${FONT}">
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.5"><strong>Sie möchten nicht so lange warten?</strong><br>
+        <span style="color:${C.muted}">Wir nehmen uns gern schon jetzt Zeit für Ihre Finanzierung.</span></p>
+        ${btn(EVENT.contactUrl, 'Persönliche Beratung buchen', { bg: C.orange, color: C.navy })}
+      </td></tr></table>
+
+      <p style="margin:0 0 26px">Bis bald!<br><strong>Ihr Team der Baufinanz Düren</strong></p>
+      <p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${C.muted}">Sie erhalten diese E-Mail, weil Sie sich auf
+      ${siteUrl().replace(/^https?:\/\//, '')} für den nächsten Infoabend vorgemerkt haben. Doch keine Info gewünscht?
+      <a href="${unsubscribeUrl}" style="color:${C.muted}">Hier austragen</a>.</p>`,
+  });
+}
+
+export async function sendInterest(reg, links) {
+  await smtp().sendMail({
+    from: from(),
+    to: reg.email,
+    replyTo: EVENT.notifyEmail,
+    subject: interestSubject(),
+    html: interestHtml(reg, links),
+    // Austragen direkt im Mailprogramm (Gmail/Apple Mail zeigen dafür einen Knopf) – führt auf /absagen
+    list: { unsubscribe: { url: links.unsubscribeUrl, comment: 'Vormerkung löschen' } },
+    headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  });
+}
+
 // Abend-Zusammenfassung an info@ (statt einer Mail pro Anmeldung)
 // Update-Mail zählt immer in PLÄTZEN (Anmelder + Begleitung), nicht in Anmeldungen/Personen
 const sumSeats = (list) => list.reduce((a, r) => a + (r.seats || 0), 0);

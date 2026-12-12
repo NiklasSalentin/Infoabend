@@ -1,5 +1,12 @@
 // Zentrale Veranstaltungsdaten (Quelle: Inhalts-Checkliste Landingpage, final)
 export const EVENT = {
+  // Phase der Seite:
+  //   'anmeldung'  = normaler Betrieb: Termin steht, Gäste reservieren Plätze (Bestätigung, Erinnerungen, Warteliste)
+  //   'vormerken'  = nach dem Abend (seit 12.12.2026): „Der nächste Infoabend ist schon in Planung“ – Besucher tragen
+  //                  nur Name + E-Mail ein und werden informiert, sobald der neue Termin feststeht. Keine Plätze, keine
+  //                  Begleitung, keine Erinnerungen. Umschalten auf 'anmeldung' erst, wenn Datum/Ort unten aktualisiert
+  //                  sind und public/index.html wieder das Datumsfeld zeigt (README „Phase Vormerken“).
+  phase: 'vormerken',
   title: 'Wie können wir uns heute noch ein Eigenheim leisten?',
   subtitle: 'Vom ersten Kontakt mit dem Makler bis zum Notartermin – der große Infoabend rund um Ihre Finanzierung',
   dateLabel: 'Mittwoch, 9. Dezember 2026',
@@ -15,7 +22,8 @@ export const EVENT = {
   // Freigabe der Gäste-Mails, die noch abgestimmt werden: 'entwurf' = wird NICHT verschickt (nur Vorschau in /admin),
   // 'freigegeben' = geht raus. Erst umstellen, wenn Niklas/Alex den Text abgesegnet haben.
   // aenderung = Mail „Ihre Anmeldung wurde aktualisiert“ nach „Plätze ändern“ in /admin.
-  mailStatus: { erinnerungen: 'freigegeben', kalender: 'entwurf', aenderung: 'freigegeben' }, // aenderung freigegeben von Niklas am 30.10., erinnerungen (nur „soon“, 3.12. abends) am 3.12.
+  // vormerkung = Mail „Sie sind vorgemerkt“ nach dem Eintragen in der Phase 'vormerken' (Vorschau in /admin).
+  mailStatus: { erinnerungen: 'freigegeben', kalender: 'entwurf', aenderung: 'freigegeben', vormerkung: 'entwurf' }, // aenderung freigegeben von Niklas am 30.10., erinnerungen (nur „soon“, 3.12. abends) am 3.12.
   reminders: [
     // „zwei Wochen“ (25.11.) und „eine Woche“ (2.12.) sind entfallen (waren noch Entwurf) – stattdessen am 3.12. abends;
     // die Mail „am Vortag“ (Di, 8.12.) ist auf Wunsch von Niklas (3.12.) gestrichen:
