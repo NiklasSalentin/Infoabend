@@ -112,6 +112,17 @@ export default async (req, context) => {
 
   // Erinnerungen abbestellen (auch „Abbestellen“-Knopf im Mailprogramm: POST mit List-Unsubscribe=One-Click)
   if (!reg) return invalid();
+  if (url.searchParams.get('art') === 'nachfass') {
+    // Abmeldelink aus der Danke-/Schade-Mail nach dem Abend (netlify/lib/followup.mjs) – gleicher Vermerk wie „Erinnerungen abbestellen“
+    if (!post) {
+      return page('Keine E-Mails mehr?', `<p>Sie bekommen dann keine weiteren E-Mails zum Infoabend von uns.</p>
+        <form method="post" class="termin-actions">
+          <button class="button-main" type="submit">Ja, abmelden</button>
+        </form>${contact}`);
+    }
+    if (!isTest) await stopReminders(id, 'link');
+    return page('Abgemeldet', `<p>Erledigt – Sie bekommen keine weiteren E-Mails zum Infoabend von uns.${isTest ? ' <strong>(Beispiel aus der Test-Mail – es wurde nichts geändert.)</strong>' : ''}</p>${contact}`);
+  }
   if (!post) {
     return page('Erinnerungen abbestellen?', `<p>Sie bekommen dann keine Erinnerungs-Mails mehr zum Infoabend.
       <strong>Ihr Platz bleibt reserviert.</strong></p>${reg.status === 'confirmed' ? booking(reg) : ''}

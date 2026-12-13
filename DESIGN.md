@@ -108,8 +108,9 @@ blau umrandet. Orange nur für die eine wichtigste Handlung.
   4. Schade-Mail (je Kacheln „bekommen sie / schon verschickt / bekommen keine“, Textfelder, Knöpfe Speichern · Vorschau ·
   Test an mich · An … verschicken). Status je Person als kleine Pille: blau „bekommt sie“, grün „verschickt“, rot „keine Mail (…)“.
 - **Danke-/Schade-Mail:** gleicher Rahmen wie alle Gäste-Mails; Gold-Pille „✓ Danke für Ihren Besuch“ bzw. „Beim nächsten Mal?“,
-  Überschrift und Text aus `/admin`, darunter hellgrauer Kasten „📎 Ihr Informationspaket“ (nur Danke) und die Knöpfe
-  („Für den nächsten Infoabend vormerken“ blau, „Persönliche Beratung buchen“ orange), kleiner Hinweis „einmalige E-Mail, kein Newsletter“.
+  Überschrift und Text aus `/admin`, darunter hellgrauer Kasten „📎 Ihr Informationspaket“ / „Das Wichtigste vom Abend“ mit
+  blauem Knopf „Informationspaket herunterladen“, dann **ein** oranger Knopf (Danke: „Jetzt Termin vereinbaren“, Schade: „Für den
+  nächsten Infoabend 2027 vormerken“), kleiner Hinweis „einmalige E-Mail, kein Newsletter“ + „Hier abmelden“.
 
 - **Fenster „Plätze ändern“** (Knopf in jeder Zeile der Anmeldeliste): weißes Fenster (Radius wie die Kästen, Navy-Schleier dahinter),
   Platzzahl mit runden **−**/**+**-Knöpfen, darunter je Begleitperson ein Namensfeld, darunter ein Kasten, der live vorrechnet

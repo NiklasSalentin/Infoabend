@@ -53,7 +53,8 @@ const globMatch = (pattern, path) =>
 
 function headersFor(path) {
   const out = {};
-  for (const h of toml.headers) if (globMatch(h.for, path)) Object.assign(out, h.values);
+  // klein geschrieben, damit z. B. Cache-Control aus netlify.toml die Voreinstellung ersetzt statt doppelt gesendet zu werden
+  for (const h of toml.headers) if (globMatch(h.for, path)) for (const [k, v] of Object.entries(h.values)) out[k.toLowerCase()] = v;
   return out;
 }
 

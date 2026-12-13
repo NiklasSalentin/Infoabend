@@ -504,45 +504,57 @@ const paragraphs = (text, reg) => fillIn(text, reg).split(/\n{2,}/).map((p) => p
 
 export const followupSubject = (s, reg) => String(s.subject || '').replaceAll('{vorname}', firstName(reg.name)).replaceAll('{name}', String(reg.name || '').trim());
 
+// Alle Links mit Kampagnen-Kennung (Vorgabe D1/D2), z. B. https://kontakt.baufinanz-dueren.de/?utm_source=email&utm_campaign=infoabend-nachfass&utm_content=danke
+const utm = (href, kind) => {
+  const u = new URL(href);
+  u.searchParams.set('utm_source', 'email');
+  u.searchParams.set('utm_campaign', 'infoabend-nachfass');
+  u.searchParams.set('utm_content', kind);
+  return u.href;
+};
+
 /**
- * kind: 'danke' | 'schade'; s: { subject, title, text, pdf }; pdf: { name, size } oder null (Danke-Mail)
- * Beispiel: followupHtml('danke', settings.danke, { name: 'Maria Muster' }, { pdf: { name: 'Infopaket.pdf' } })
+ * kind: 'danke' | 'schade'; s: { subject, title, text, pdf }; pdf: { name, size } oder null
+ * Beispiel: followupHtml('danke', settings.danke, { name: 'Maria Muster' }, { pdf: { name: 'Infopaket.pdf' }, unsubscribeUrl: '#' })
+ * Danke (D1): PDF-Download + „Jetzt Termin vereinbaren“; Schade (D2): PDF-Download + „Für den nächsten Infoabend 2027 vormerken“
  */
-export function followupHtml(kind, s, reg, { pdf = null } = {}) {
+export function followupHtml(kind, s, reg, { pdf = null, unsubscribeUrl = '#' } = {}) {
   const site = siteUrl();
   let box = '';
-  if (kind === 'danke' && pdf) {
-    const asLink = s.pdf === 'link';
+  if (pdf) {
+    const asLink = s.pdf !== 'anhang';
     box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;background:${C.light};border-radius:14px"><tr><td style="padding:20px 22px;font-family:${FONT}">
-      <p style="margin:0 0 ${asLink ? 12 : 0}px;font-size:16px;line-height:1.5"><strong>&#128206; Ihr Informationspaket</strong><br>
-      <span style="color:${C.muted}">${asLink ? 'Zum Ansehen und Speichern:' : `hängt als PDF an dieser E-Mail (${esc(pdf.name)})`}</span></p>
-      ${asLink ? btn(`${site}/infopaket`, 'Informationspaket öffnen') : ''}
+      <p style="margin:0 0 ${asLink ? 12 : 0}px;font-size:16px;line-height:1.5"><strong>&#128206; ${kind === 'danke' ? 'Ihr Informationspaket' : 'Das Wichtigste vom Abend'}</strong><br>
+      <span style="color:${C.muted}">${asLink ? 'Als PDF zum Ansehen und Speichern:' : `hängt als PDF an dieser E-Mail (${esc(pdf.name)})`}</span></p>
+      ${asLink ? btn(utm(`${site}/infopaket`, kind), 'Informationspaket herunterladen') : ''}
     </td></tr></table>`;
   }
-  const buttons = kind === 'schade'
-    ? `${btn(site + '/', 'Für den nächsten Infoabend vormerken')}${btn(EVENT.contactUrl, 'Persönliche Beratung buchen', { bg: C.orange, color: C.navy })}`
-    : btn(EVENT.contactUrl, 'Persönliche Beratung buchen', { bg: C.orange, color: C.navy });
+  const button = kind === 'schade'
+    ? btn(utm(site + '/', kind), 'Für den nächsten Infoabend 2027 vormerken', { bg: C.orange, color: C.navy })
+    : btn(utm(EVENT.contactUrl, kind), 'Jetzt Termin vereinbaren', { bg: C.orange, color: C.navy });
   return layout({
     preheader: esc(followupSubject(s, reg)),
     hero: heroTitle(fillIn(s.title, reg), kind === 'danke' ? '✓ Danke für Ihren Besuch' : 'Beim nächsten Mal?'),
     body: `${paragraphs(s.text, reg)}
       ${box}
-      <p style="margin:0 0 22px">${buttons}</p>
-      <p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${C.muted}">Sie erhalten diese einmalige E-Mail, weil Sie sich
-      für den Infoabend „${esc(EVENT.title)}“ angemeldet haben. Kein Newsletter – Fragen oder keine Mails mehr gewünscht?
-      Antworten Sie einfach auf diese E-Mail.</p>`,
+      <p style="margin:0 0 22px">${button}</p>
+      <p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${C.muted}">Sie erhalten diese einmalige E-Mail von der
+      ${esc(EVENT.organizer)}, weil Sie sich für den Infoabend „${esc(EVENT.title)}“ angemeldet haben. Kein Newsletter.
+      Keine E-Mails mehr von uns gewünscht? <a href="${unsubscribeUrl}" style="color:${C.muted}">Hier abmelden</a>.</p>`,
   });
 }
 
-/** Eine Nachfass-Mail verschicken. pdfFile = Pfad zur PDF (nur „danke“ mit Einstellung „Anhang“) */
-export async function sendFollowup(kind, s, reg, { pdf = null, pdfFile = null, test = false } = {}, via = smtp()) {
-  const attach = kind === 'danke' && pdf && pdfFile && s.pdf !== 'link';
+/** Eine Nachfass-Mail verschicken. pdfFile = Pfad zur PDF (nur bei Einstellung „Anhang“ angehängt) */
+export async function sendFollowup(kind, s, reg, { pdf = null, pdfFile = null, unsubscribeUrl = '', test = false } = {}, via = smtp()) {
+  const attach = pdf && pdfFile && s.pdf === 'anhang';
   await via.sendMail({
     from: from(),
     to: reg.email,
     replyTo: EVENT.notifyEmail,
     subject: (test ? '[Test] ' : '') + followupSubject(s, reg),
-    html: followupHtml(kind, s, reg, { pdf }),
+    html: followupHtml(kind, s, reg, { pdf, unsubscribeUrl }),
     attachments: attach ? [{ filename: pdf.name, path: pdfFile, contentType: 'application/pdf' }] : [],
+    // Abmelden direkt im Mailprogramm (Gmail/Apple Mail zeigen dafür einen Knopf)
+    ...(unsubscribeUrl ? { list: { unsubscribe: { url: unsubscribeUrl, comment: 'Keine E-Mails mehr' } }, headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
   });
 }

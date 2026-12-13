@@ -207,16 +207,20 @@
 
     </section>
     <section class="tab" data-tab="nachher" hidden>
+    <p class="draft-note" id="fu-draft" hidden><strong>Entwurf – die Danke- und Schade-Mail werden noch nicht verschickt.</strong>
+      Erst „Test an mich“ an Alexander schicken; nach seinem OK werden die Mails freigeschaltet (Vorgabe Aufgabenliste D1/D2).</p>
     <div class="box">
       <h2>1. Anwesenheitsliste</h2>
       <p class="note">Wer war da, wer nicht? Dafür zählt <strong>eure Liste vom Einlass</strong>, nicht die Anmeldeliste. Hochladen als
         Excel (.xlsx) oder CSV – mit einer Spalte <strong>Name</strong>, <strong>E-Mail</strong> und <strong>Anwesend</strong>
-        („x“, „ja“ oder ✓ = war da, leer oder „nein“ = nicht da). Fehlt die E-Mail, suche ich sie per Name in den Anmeldungen.</p>
+        („x“, „ja“ oder ✓ = war da, leer oder „nein“ = nicht da). Fehlt die E-Mail, wird sie per Name in den Anmeldungen gesucht.
+        Eine Mail bekommt nur, wer angemeldet war.</p>
       <div class="example"><table>
         <thead><tr><th>Name</th><th>E-Mail</th><th>Anwesend</th><th></th></tr></thead>
         <tbody><tr><td>Maria Muster</td><td>maria@example.de</td><td>x</td><td class="note">→ Danke + Infopaket</td></tr>
         <tr><td>Jan Beispiel</td><td>jan@example.de</td><td></td><td class="note">→ Schade-Mail</td></tr>
-        <tr><td>Familie Schmitz</td><td></td><td>x</td><td class="note">→ E-Mail aus der Anmeldung</td></tr></tbody></table></div>
+        <tr><td>Familie Schmitz</td><td></td><td>x</td><td class="note">→ E-Mail aus der Anmeldung</td></tr>
+        <tr><td>Spontaner Gast</td><td>neu@example.de</td><td>x</td><td class="note">→ keine Mail (nicht angemeldet)</td></tr></tbody></table></div>
       <div class="row" style="align-items:center;margin-top:12px">
         <label class="btn btn-primary file-btn">Liste hochladen …<input type="file" id="att-file" accept=".csv,.xlsx,.txt,text/csv"></label>
         <button class="btn btn-outline" id="att-template">Liste zum Abhaken herunterladen</button>
@@ -233,7 +237,7 @@
 
     <div class="box">
       <h2>2. Informationspaket (PDF)</h2>
-      <p class="note">Hängt an der Danke-Mail (oder als Knopf zum Herunterladen – einstellbar unten). Höchstens 10 MB.</p>
+      <p class="note">Kommt in beide Mails – als Knopf „Informationspaket herunterladen“ (oder als Anhang, einstellbar unten). Höchstens 10 MB.</p>
       <p id="pdf-state" class="seat-hint"></p>
       <div class="row" style="align-items:center">
         <label class="btn btn-primary file-btn" id="pdf-label">PDF hochladen …<input type="file" id="pdf-file" accept="application/pdf,.pdf"></label>
@@ -247,16 +251,16 @@
       <div class="tiles">
         <div class="tile"><b data-count="open">–</b><span>bekommen sie beim Verschicken</span></div>
         <div class="tile"><b data-count="sent">–</b><span>schon verschickt</span></div>
-        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / ohne E-Mail)</span></div>
+        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / nicht angemeldet / ohne E-Mail)</span></div>
       </div>
       <label>Betreff<input data-f="subject" maxlength="200"></label>
       <label>Überschrift (im blauen Kopf der Mail)<input data-f="title" maxlength="120"></label>
       <label>Text<textarea data-f="text" rows="12" maxlength="5000"></textarea></label>
       <p class="note">Platzhalter: <code>{vorname}</code> → „Maria“, <code>{name}</code> → „Maria Muster“. Leerzeile = neuer Absatz.
-        Darunter kommen automatisch: das Informationspaket und der Knopf „Persönliche Beratung buchen“.</p>
+        Darunter kommen automatisch: das Informationspaket, der Knopf „Jetzt Termin vereinbaren“ und der Abmeldelink.</p>
       <div class="row">
-        <label class="check"><input type="radio" name="pdf-mode" value="anhang"> PDF als Anhang</label>
-        <label class="check"><input type="radio" name="pdf-mode" value="link"> PDF als Knopf „Informationspaket öffnen“</label>
+        <label class="check"><input type="radio" name="pdf-mode-danke" data-pdfmode value="link"> PDF als Knopf zum Herunterladen</label>
+        <label class="check"><input type="radio" name="pdf-mode-danke" data-pdfmode value="anhang"> PDF als Anhang</label>
       </div>
       <div class="row followup-buttons">
         <button class="btn btn-outline" data-do="save">Speichern</button>
@@ -271,13 +275,17 @@
       <div class="tiles">
         <div class="tile"><b data-count="open">–</b><span>bekommen sie beim Verschicken</span></div>
         <div class="tile"><b data-count="sent">–</b><span>schon verschickt</span></div>
-        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / ohne E-Mail)</span></div>
+        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / nicht angemeldet / ohne E-Mail)</span></div>
       </div>
       <label>Betreff<input data-f="subject" maxlength="200"></label>
       <label>Überschrift (im blauen Kopf der Mail)<input data-f="title" maxlength="120"></label>
       <label>Text<textarea data-f="text" rows="12" maxlength="5000"></textarea></label>
       <p class="note">Platzhalter: <code>{vorname}</code> → „Maria“, <code>{name}</code> → „Maria Muster“. Leerzeile = neuer Absatz.
-        Darunter kommen automatisch die Knöpfe „Für den nächsten Infoabend vormerken“ und „Persönliche Beratung buchen“.</p>
+        Darunter kommen automatisch: das Informationspaket, der Knopf „Für den nächsten Infoabend 2027 vormerken“ und der Abmeldelink.</p>
+      <div class="row">
+        <label class="check"><input type="radio" name="pdf-mode-schade" data-pdfmode value="link"> PDF als Knopf zum Herunterladen</label>
+        <label class="check"><input type="radio" name="pdf-mode-schade" data-pdfmode value="anhang"> PDF als Anhang</label>
+      </div>
       <div class="row followup-buttons">
         <button class="btn btn-outline" data-do="save">Speichern</button>
         <button class="btn btn-outline" data-do="preview">Vorschau</button>
@@ -286,7 +294,8 @@
       </div>
     </div>
     <p class="note">Jede Person bekommt jede Mail höchstens einmal – auch wenn ihr die Liste neu hochladet oder zweimal auf „Verschicken“ drückt.
-      Wer die Erinnerungs-Mails abbestellt hat, bekommt keine Nachfass-Mail.</p>
+      Wer die Erinnerungs-Mails abbestellt hat oder nicht angemeldet war, bekommt keine Nachfass-Mail. Alle Links tragen
+      die Kennung utm_campaign=infoabend-nachfass.</p>
     <div class="box">
       <h2>Daten löschen</h2>
       <p class="note">Laut Datenschutzhinweisen löschen wir Anmeldungen spätestens <strong>3 Monate nach dem Infoabend</strong>
@@ -352,6 +361,6 @@
   </div>
   </div>
 </div>
-<script type="module" src="/admin.js"></script>
+<script type="module" src="/admin.js?v=2026-12-13"></script>
 </body>
 </html>

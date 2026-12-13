@@ -215,7 +215,7 @@ den Vorgemerkten eine Mail (Liste per **CSV exportieren** in `/admin`).
    „Jetzt anmelden“, Knopf „Platz reservieren“, Erfolgsmeldung mit Kalender-Knopf, Meta-Beschreibung.
    **Häkchen Datenschutz:** den Satz zur Nachfass-Mail behalten (`npm run check` prüft das), z. B.
    „Ich habe die Datenschutzhinweise zur Kenntnis genommen – einschließlich der Hinweise zu den Erinnerungs-Mails.
-   Nach dem Abend bekomme ich das Informationspaket per E-Mail – oder, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.*“
+   Nach dem Abend bekomme ich das Informationspaket per E-Mail – und, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.*“
 3. `public/app.js`: `eventDate` auf den neuen Termin. `public/datenschutz.html`: Einleitung und Abschnitt 2 anpassen.
 4. `npm run check` – prüft, dass Datum und Uhrzeiten überall gleich sind.
 
@@ -230,11 +230,16 @@ In `/admin` → Reiter **„Nach dem Abend“**. Wer da war, kommt aus **eurer L
 2. Nach dem Abend: Liste hochladen (Excel .xlsx oder CSV). Gelesen werden die Spalten **Name** (oder Vorname + Nachname),
    **E-Mail** und **Anwesend** (`x`, `ja`, `1`, ✓ = da; leer/`nein` = nicht da). Fehlt die E-Mail, wird sie per Name in den
    Anmeldungen gesucht. Walk-in-Gäste mit E-Mail einfach dazuschreiben.
-3. Informationspaket als PDF hochladen (höchstens 10 MB) – als Anhang oder als Knopf „Informationspaket öffnen“ (`/infopaket`).
+3. Informationspaket als PDF hochladen (höchstens 10 MB) – kommt in beide Mails als Knopf „Informationspaket herunterladen“ (`/infopaket`) oder als Anhang.
 4. Texte anpassen (Platzhalter `{vorname}`, `{name}`), **Vorschau**, **Test an mich**, dann **An … verschicken**.
 
-Regeln: Jede Person bekommt jede Mail höchstens einmal. Wer die Erinnerungs-Mails abbestellt hat, bekommt keine Nachfass-Mail
-(steht in der Liste als „keine Mail (Erinnerungen abbestellt)“). „Alle Anmeldungen löschen“ löscht auch die Anwesenheitsliste.
+Regeln (Aufgabenliste 11.12., D1/D2): **Freigabe erst nach Alexanders OK** – vorher „Test an mich“ an Alexander schicken, dann in
+`netlify/lib/event.mjs` → `mailStatus.nachfass: 'freigegeben'` (bis dahin sind die Versand-Knöpfe gesperrt). Mail an **Anwesende**:
+PDF-Download + „Jetzt Termin vereinbaren“ (kontakt.baufinanz-dueren.de); an **Nicht-Erschienene**: PDF-Download + „Für den nächsten
+Infoabend 2027 vormerken“ (Vormerk-Formular auf der Seite). Nur an Angemeldete (Walk-ins ohne Anmeldung: „keine Mail (nicht angemeldet)“),
+Abmeldelink + Impressum in jeder Mail, alle Links mit `utm_source=email&utm_campaign=infoabend-nachfass&utm_content=danke|schade`.
+Keine Zinsversprechen, kein Zeitdruck in den Texten. Jede Person bekommt jede Mail höchstens einmal. Wer die Erinnerungs-Mails abbestellt
+oder sich über den Abmeldelink abgemeldet hat, bekommt keine Nachfass-Mail. „Alle Anmeldungen löschen“ löscht auch die Anwesenheitsliste.
 Die Einwilligung steckt im Datenschutz-Häkchen des Formulars (`npm run check` prüft den Satz) und in `/datenschutz` Abschnitt 6
 („Nach dem Abend“).
 

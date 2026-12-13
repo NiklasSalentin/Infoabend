@@ -137,7 +137,7 @@ async function handle(req, context) {
       const saved = (await followupSettings())[b.kind];
       const s = { ...saved, ...Object.fromEntries(['subject', 'title', 'text', 'pdf'].filter((k) => b[k]).map((k) => [k, String(b[k])])) };
       const sample = { name: 'Maria Muster' };
-      const pdf = b.kind === 'danke' ? (await pdfInfo()) || { name: 'Informationspaket.pdf' } : null;
+      const pdf = (await pdfInfo()) || { name: 'Informationspaket.pdf' };
       return json({ subject: followupSubject(s, sample), html: followupHtml(b.kind, s, sample, { pdf }) });
     }
     case 'followup-test': {
@@ -156,7 +156,7 @@ async function handle(req, context) {
       if (KINDS.includes(b.key)) {
         // Danke-/Schade-Mail: mit den gespeicherten Texten aus „Nach dem Abend“
         const s = (await followupSettings())[b.key];
-        const pdf = b.key === 'danke' ? (await pdfInfo()) || { name: 'Informationspaket.pdf' } : null;
+        const pdf = (await pdfInfo()) || { name: 'Informationspaket.pdf' };
         return json({ subject: followupSubject(s, { name: 'Maria Muster' }), html: followupHtml(b.key, s, { name: 'Maria Muster' }, { pdf }) });
       }
       // Vorschau einer Mail mit Beispiel-Gast (auch Entwürfe)

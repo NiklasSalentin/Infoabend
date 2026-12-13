@@ -23,7 +23,9 @@ export const EVENT = {
   // 'freigegeben' = geht raus. Erst umstellen, wenn Niklas/Alex den Text abgesegnet haben.
   // aenderung = Mail „Ihre Anmeldung wurde aktualisiert“ nach „Plätze ändern“ in /admin.
   // vormerkung = Mail „Sie sind vorgemerkt“ nach dem Eintragen in der Phase 'vormerken' (Vorschau in /admin).
-  mailStatus: { erinnerungen: 'freigegeben', kalender: 'entwurf', aenderung: 'freigegeben', vormerkung: 'freigegeben' }, // aenderung freigegeben von Niklas am 30.10., erinnerungen (nur „soon“, 3.12. abends) am 3.12., vormerkung am 12.12.
+  // nachfass = Danke-/Schade-Mail nach dem Abend (/admin → „Nach dem Abend“). Vorgabe Aufgabenliste 11.12. (D1/D2):
+  //   erst Testmail an Alexander, verschickt wird nur nach Alexanders OK → dann hier auf 'freigegeben' stellen.
+  mailStatus: { erinnerungen: 'freigegeben', kalender: 'entwurf', aenderung: 'freigegeben', vormerkung: 'freigegeben', nachfass: 'entwurf' }, // aenderung freigegeben von Niklas am 30.10., erinnerungen (nur „soon“, 3.12. abends) am 3.12., vormerkung am 12.12.
   reminders: [
     // „zwei Wochen“ (25.11.) und „eine Woche“ (2.12.) sind entfallen (waren noch Entwurf) – stattdessen am 3.12. abends;
     // die Mail „am Vortag“ (Di, 8.12.) ist auf Wunsch von Niklas (3.12.) gestrichen:
