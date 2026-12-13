@@ -36,7 +36,7 @@ if (!html.includes('class="admin-link" href="/admin"')) fail('public/index.html:
 // Einwilligung zur Nachfass-Mail (Wunsch Niklas 13.12.2026) – auch nach dem Zurückschalten auf die normale Anmeldung
 const consentLabel = (html.match(/name="privacyConsent"[\s\S]*?<\/label>/) || [''])[0];
 if (!consentLabel.includes('Informationspaket') || !consentLabel.includes('nächsten Infoabend')) {
-  fail('public/index.html: Das Datenschutz-Häkchen muss den Satz zur Nachfass-Mail enthalten („Nach dem Abend bekomme ich das Informationspaket per E-Mail – oder, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.“).');
+  fail('public/index.html: Das Datenschutz-Häkchen muss den Satz zur Nachfass-Mail enthalten („Nach dem Abend bekomme ich das Informationspaket per E-Mail – und, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.“).');
 }
 const names = ['name', 'email', 'phone', 'street', 'houseNumber', 'zip', 'city', 'privacyConsent', 'questions', 'website'];
 for (const n of names) if (!html.includes(`name="${n}"`)) fail(`public/index.html: Formularfeld name="${n}" fehlt.`);

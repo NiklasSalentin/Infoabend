@@ -515,7 +515,7 @@ $('#mail-close').onclick = () => $('#mail-dialog').close();
 // ---------------------------------------------------------------------------
 const STATE = {
   offen: 'bekommt sie', verschickt: 'verschickt', abbestellt: 'keine Mail (Erinnerungen abbestellt)',
-  'keine-email': 'keine Mail (E-Mail fehlt)', doppelt: 'doppelt in der Liste', fehlgeschlagen: 'fehlgeschlagen',
+  'keine-email': 'keine Mail (E-Mail fehlt)', 'nicht-angemeldet': 'keine Mail (nicht angemeldet)', doppelt: 'doppelt in der Liste', fehlgeschlagen: 'fehlgeschlagen',
 };
 const MAIL_NAME = { danke: 'Danke-Mail', schade: 'Schade-Mail' };
 const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
@@ -526,6 +526,7 @@ function renderFollowup() {
   if (!f) return;
   // Liste
   const l = f.list;
+  $('#fu-draft').hidden = f.released;
   $('#att-summary').textContent = l
     ? `Hochgeladen: ${l.fileName || 'Liste'} (${dateTime(l.uploadedAt)}) · ${l.rows} Personen: ${l.present} waren da, ${l.absent} nicht da`
       + (l.matched ? ` · ${l.matched} E-Mail${l.matched === 1 ? '' : 's'} per Name aus den Anmeldungen ergänzt` : '')
@@ -533,7 +534,7 @@ function renderFollowup() {
   $('#att-details').hidden = !l;
   renderAttendanceRows();
   // PDF
-  $('#pdf-state').textContent = f.pdf ? `✓ ${f.pdf.name} (${mb(f.pdf.size)}, hochgeladen ${dateTime(f.pdf.uploadedAt)})` : 'Noch kein PDF hochgeladen – ohne PDF kann die Danke-Mail nicht verschickt werden.';
+  $('#pdf-state').textContent = f.pdf ? `✓ ${f.pdf.name} (${mb(f.pdf.size)}, hochgeladen ${dateTime(f.pdf.uploadedAt)})` : 'Noch kein PDF hochgeladen – ohne PDF können die Mails nicht verschickt werden.';
   $('#pdf-label').firstChild.textContent = f.pdf ? 'Anderes PDF hochladen …' : 'PDF hochladen …';
   $('#pdf-open').hidden = !f.pdf;
   $('#pdf-delete').hidden = !f.pdf;
@@ -543,12 +544,13 @@ function renderFollowup() {
     const s = f.settings[kind];
     const c = f[kind];
     for (const el of box.querySelectorAll('[data-f]')) if (document.activeElement !== el) el.value = s[el.dataset.f] || '';
-    if (kind === 'danke') for (const r of box.querySelectorAll('[name="pdf-mode"]')) r.checked = r.value === (s.pdf || 'anhang');
+    for (const r of box.querySelectorAll('[data-pdfmode]')) r.checked = r.value === (s.pdf || 'link');
     box.querySelector('[data-count="open"]').textContent = l ? c.open : '–';
     box.querySelector('[data-count="sent"]').textContent = c.sent;
-    box.querySelector('[data-count="skip"]').textContent = l ? c.optout + c.noEmail : '–';
+    box.querySelector('[data-count="skip"]').textContent = l ? c.optout + c.noEmail + c.notRegistered : '–';
     const send = box.querySelector('[data-do="send"]');
-    send.disabled = !c.open || (kind === 'danke' && !f.pdf);
+    send.disabled = !f.released || !c.open || !f.pdf;
+    send.title = !f.released ? 'Noch Entwurf – erst nach Alexanders OK' : !f.pdf ? 'Erst das PDF hochladen' : '';
     send.textContent = c.open ? `An ${c.open} verschicken …` : 'An alle verschicken …';
     let retry = box.querySelector('[data-do="retry"]');
     if (c.failed && !retry) {
@@ -574,7 +576,7 @@ $('#att-filter').onchange = renderAttendanceRows;
 function followupForm(box) {
   const out = { kind: box.dataset.kind };
   for (const el of box.querySelectorAll('[data-f]')) out[el.dataset.f] = el.value;
-  const mode = box.querySelector('[name="pdf-mode"]:checked');
+  const mode = box.querySelector('[data-pdfmode]:checked');
   if (mode) out.pdf = mode.value;
   return out;
 }
@@ -593,7 +595,7 @@ for (const box of document.querySelectorAll('.followup')) {
       } else if (b.dataset.do === 'preview') {
         showMail(await api('POST', { action: 'followup-preview', ...form }));
       } else if (b.dataset.do === 'test') {
-        const to = prompt(`${MAIL_NAME[kind]} als Test mit Beispiel-Gast „Maria Muster“ schicken – an welche Adresse?\n(Es werden die GESPEICHERTEN Texte verwendet.)`, 'info@baufinanz-dueren.de');
+        const to = prompt(`${MAIL_NAME[kind]} als Test mit Beispiel-Gast „Maria Muster“ schicken – an welche Adresse?\n(Es werden die GESPEICHERTEN Texte verwendet. Vor dem Versand: Testmail an Alexander.)`, 'info@baufinanz-dueren.de');
         if (!to) return;
         const r = await api('POST', { action: 'followup-test', kind, to });
         alert(`Verschickt an ${r.to} – bitte im Postfach nachsehen.`);

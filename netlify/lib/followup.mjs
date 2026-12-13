@@ -13,13 +13,19 @@
 //
 // Texte (Betreff, Überschrift, Text) stellt Niklas in /admin ein – gespeichert als notes/followup-settings.
 // Wer eine Mail schon bekommen hat, bekommt sie nicht noch einmal (notes/followup-sent).
-// Wer die Erinnerungen abbestellt hat, bekommt keine Nachfass-Mail.
+// Vorgaben Aufgabenliste 11.12. (D1/D2): nur an Angemeldete (E-Mail muss in den Anmeldungen stehen), Abmeldelink in
+// jeder Mail, Links mit utm_source=email&utm_campaign=infoabend-nachfass, keine Zinsversprechen, kein Zeitdruck,
+// erst Testmail an Alexander – Versand gesperrt, bis event.mjs → mailStatus.nachfass 'freigegeben' ist.
+// Wer die Erinnerungen abbestellt (oder sich über den Link in dieser Mail abgemeldet) hat, bekommt keine Nachfass-Mail.
 // Das PDF liegt als Datei in DATA_DIR/files/infopaket.pdf (Coolify-Volume /data), Angaben dazu in notes/infopaket.
 import { mkdirSync, writeFileSync, existsSync, unlinkSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { listRegistrations, readNote, writeNote } from './db.mjs';
 import { sendFollowup, smtpPool } from './mail.mjs';
 import { EVENT } from './event.mjs';
+import { reminderLinks } from './reminders.mjs';
+
+export const released = () => EVENT.mailStatus?.nachfass === 'freigegeben';
 
 export const KINDS = ['danke', 'schade'];
 export const PDF_MAX_BYTES = 10 * 1024 * 1024; // größer kommt per Mail oft nicht an
@@ -33,13 +39,13 @@ export const FOLLOWUP_DEFAULTS = {
 
 vielen Dank, dass Sie beim Infoabend „${EVENT.title}“ dabei waren! Wir hoffen, Sie konnten viele Antworten und Anregungen mitnehmen.
 
-Im Anhang finden Sie unser Informationspaket – mit den wichtigsten Punkten des Abends zum Nachlesen.
+Unten finden Sie unser Informationspaket zum Herunterladen – mit allen wichtigen Infos des Abends zum Nachlesen.
 
-Sie haben noch Fragen oder möchten Ihre Finanzierung konkret durchrechnen? Antworten Sie einfach auf diese E-Mail oder buchen Sie direkt einen Termin.
+Sie haben noch Fragen oder möchten Ihre Finanzierung konkret durchrechnen? Antworten Sie einfach auf diese E-Mail oder vereinbaren Sie direkt einen Termin.
 
 Herzliche Grüße
 Ihr Team der Baufinanz Düren`,
-    pdf: 'anhang', // 'anhang' = PDF hängt an der Mail | 'link' = Knopf „Informationspaket öffnen“ (Download von der Seite)
+    pdf: 'link', // 'link' = Knopf „Informationspaket herunterladen“ (Vorgabe D1) | 'anhang' = PDF hängt an der Mail
   },
   schade: {
     subject: 'Schade, dass es nicht geklappt hat – Infoabend Baufinanz Düren',
@@ -48,12 +54,13 @@ Ihr Team der Baufinanz Düren`,
 
 schade, dass Sie beim Infoabend am ${EVENT.dateLabel.replace(/^\w+, /, '')} nicht dabei sein konnten – wir hätten uns gefreut!
 
-Der nächste Infoabend ist schon in Planung. Vielleicht klappt es ja beim nächsten Mal: Auf unserer Seite können Sie sich schon jetzt vormerken lassen.
+Damit Sie trotzdem informiert sind, finden Sie unten schon mal das Wichtigste vom Abend zum Herunterladen.
 
-Sie möchten nicht so lange warten? Wir nehmen uns gern schon vorher Zeit für Ihre Fragen rund um Ihre Finanzierung.
+Der nächste Infoabend ist schon in Planung. Vielleicht klappt es ja beim nächsten Mal: Merken Sie sich jetzt vor – wir schreiben Sie an, sobald der Termin feststeht.
 
 Herzliche Grüße
 Ihr Team der Baufinanz Düren`,
+    pdf: 'link',
   },
 };
 
@@ -76,7 +83,7 @@ export async function saveFollowupSettings(kind, input) {
     title: clean(input.title, 120) || FOLLOWUP_DEFAULTS[kind].title,
     text: clean(input.text, 5000) || FOLLOWUP_DEFAULTS[kind].text,
   };
-  if (kind === 'danke') next.pdf = input.pdf === 'link' ? 'link' : 'anhang';
+  next.pdf = input.pdf === 'anhang' ? 'anhang' : 'link';
   await writeNote('followup-settings', { ...saved, [kind]: next });
   return (await followupSettings())[kind];
 }
@@ -167,7 +174,9 @@ export const readAttendance = async () => {
 export async function followupTargets() {
   const [list, sentLog, regs] = await Promise.all([readAttendance(), readNote('followup-sent'), listRegistrations()]);
   const optout = new Set(regs.filter((r) => r.reminder_optout_at).map((r) => String(r.email).toLowerCase()));
-  const result = Object.fromEntries(KINDS.map((k) => [k, { due: [], sent: 0, failed: 0, noEmail: 0, optout: 0 }]));
+  // nur an Angemeldete (Vorgabe D1/D2): E-Mail → Anmeldung (nicht storniert), für den persönlichen Abmeldelink
+  const regByEmail = new Map(regs.filter((r) => r.status !== 'cancelled').map((r) => [String(r.email).toLowerCase(), r]));
+  const result = Object.fromEntries(KINDS.map((k) => [k, { due: [], sent: 0, failed: 0, noEmail: 0, optout: 0, notRegistered: 0 }]));
   if (!list) return { list: null, people: [], ...result };
   const presentEmails = new Set(list.rows.filter((r) => r.present && r.email).map((r) => r.email));
   const seen = new Set();
@@ -179,10 +188,12 @@ export async function followupTargets() {
     if ((!r.present && presentEmails.has(r.email)) || seen.has(r.email)) return { ...row, state: 'doppelt' };
     seen.add(r.email);
     if (optout.has(r.email)) { t.optout++; return { ...row, state: 'abbestellt' }; }
+    const reg = regByEmail.get(r.email);
+    if (!reg) { t.notRegistered++; return { ...row, state: 'nicht-angemeldet' }; }
     const log = sentLog[kind]?.[r.email];
     if (log?.at) { t.sent++; return { ...row, state: 'verschickt', at: log.at }; }
     if (log?.error) { t.failed++; return { ...row, state: 'fehlgeschlagen', error: log.error }; }
-    t.due.push(r);
+    t.due.push({ ...r, id: reg.id });
     return { ...row, state: 'offen' };
   });
   return { list, people, ...result };
@@ -191,9 +202,9 @@ export async function followupTargets() {
 /** Übersicht für /admin */
 export async function followupOverview() {
   const [settings, pdf, t] = await Promise.all([followupSettings(), pdfInfo(), followupTargets()]);
-  const counts = (k) => ({ open: t[k].due.length, sent: t[k].sent, failed: t[k].failed, noEmail: t[k].noEmail, optout: t[k].optout });
+  const counts = (k) => ({ open: t[k].due.length, sent: t[k].sent, failed: t[k].failed, noEmail: t[k].noEmail, optout: t[k].optout, notRegistered: t[k].notRegistered });
   return {
-    settings, pdf,
+    settings, pdf, released: released(),
     list: t.list ? {
       fileName: t.list.fileName, uploadedAt: t.list.uploadedAt, rows: t.list.rows.length,
       present: t.list.rows.filter((r) => r.present).length, absent: t.list.rows.filter((r) => !r.present).length,
@@ -210,9 +221,10 @@ export async function followupOverview() {
  */
 export async function runFollowup(kind, { budgetMs = 7000 } = {}) {
   if (!KINDS.includes(kind)) throw new Error('Unbekannte Mail');
+  if (!released()) throw new Error('Noch Entwurf: Die Nachfass-Mails gehen erst raus, wenn Alexander die Testmail abgesegnet hat (Freigabe in event.mjs → mailStatus.nachfass).');
   const [settings, pdf, t] = await Promise.all([followupSettings(), pdfInfo(), followupTargets()]);
   if (!t.list) throw new Error('Bitte zuerst die Anwesenheitsliste hochladen');
-  if (kind === 'danke' && !pdf) throw new Error('Bitte zuerst das Informationspaket (PDF) hochladen');
+  if (!pdf) throw new Error('Bitte zuerst das Informationspaket (PDF) hochladen');
   const started = Date.now();
   const pool = smtpPool();
   let sent = 0;
@@ -221,7 +233,8 @@ export async function runFollowup(kind, { budgetMs = 7000 } = {}) {
     for (const r of t[kind].due) {
       if (Date.now() - started > budgetMs) break;
       try {
-        await sendFollowup(kind, settings[kind], r, { pdf: kind === 'danke' ? pdf : null, pdfFile: kind === 'danke' ? pdfPath() : null }, pool);
+        const { unsubscribeUrl } = await reminderLinks(r.id);
+        await sendFollowup(kind, settings[kind], r, { pdf, pdfFile: pdfPath(), unsubscribeUrl: unsubscribeUrl + '&art=nachfass' }, pool);
         await logSent(kind, r.email);
         sent++;
       } catch (e) {
@@ -255,8 +268,10 @@ export async function sendFollowupTest(kind, to) {
   const addr = String(to || '').trim().toLowerCase();
   if (!EMAIL_RE.test(addr)) throw new Error('Bitte eine gültige E-Mail-Adresse eingeben');
   const [settings, pdf] = await Promise.all([followupSettings(), pdfInfo()]);
+  // Abmeldelink der Test-Mail zeigt die echte Seite, ändert aber nichts (id 'test')
+  const { unsubscribeUrl } = await reminderLinks('test');
   await sendFollowup(kind, settings[kind], { name: 'Maria Muster', email: addr },
-    { pdf: kind === 'danke' ? pdf : null, pdfFile: kind === 'danke' && pdf ? pdfPath() : null, test: true });
+    { pdf, pdfFile: pdf ? pdfPath() : null, unsubscribeUrl: unsubscribeUrl + '&art=nachfass', test: true });
   return addr;
 }
 
