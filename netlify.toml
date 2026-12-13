@@ -20,6 +20,8 @@
   for = "/admin*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+    # Verwaltung nie aus dem Browser-Speicher: sonst passt nach einem Update altes admin.js nicht zur neuen Seite
+    Cache-Control = "no-cache"
 
 # Verwaltung unter /admin
 [[redirects]]
