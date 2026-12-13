@@ -2,7 +2,7 @@
 
 Anmeldeseite für den Infoabend der Baufinanz Düren am 9. Dezember 2026, live unter
 https://anmeldung.baufinanz-dueren.de – **seit 13.12.2026 auf dem Kio-Server (Coolify)**, App „infoabend“ unter
-https://coolify.kiio.app (Projekt „Apps“). Netlify-Projekt `baufiabend` ist abgeschaltet (reicht nur noch weiter).
+https://coolify.kiio.app (Projekt „Apps“). Netlify-Projekt `baufiabend` wurde am 13.12.2026 gelöscht.
 
 **Seit 12.12.2026 (Abend vorbei): Phase „vormerken“** – die Seite wirbt für den nächsten Abend („In Planung“), Besucher tragen
 nur Name + E-Mail ein und werden informiert, sobald der Termin steht. Schalter: `netlify/lib/event.mjs` → `phase`
