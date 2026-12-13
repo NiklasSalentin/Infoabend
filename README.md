@@ -213,8 +213,30 @@ den Vorgemerkten eine Mail (Liste per **CSV exportieren** in `/admin`).
 2. `public/index.html`: `data-phase="vormerken"` am `<body>` entfernen, Datumsfeld und Abschnitt „Festhalle“ wiederherstellen
    (`git show ba87c25:public/index.html`), Telefon und Begleitpersonen wieder einschalten (`hidden disabled` entfernen), Überschrift
    „Jetzt anmelden“, Knopf „Platz reservieren“, Erfolgsmeldung mit Kalender-Knopf, Meta-Beschreibung.
+   **Häkchen Datenschutz:** den Satz zur Nachfass-Mail behalten (`npm run check` prüft das), z. B.
+   „Ich habe die Datenschutzhinweise zur Kenntnis genommen – einschließlich der Hinweise zu den Erinnerungs-Mails.
+   Nach dem Abend bekomme ich das Informationspaket per E-Mail – oder, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.*“
 3. `public/app.js`: `eventDate` auf den neuen Termin. `public/datenschutz.html`: Einleitung und Abschnitt 2 anpassen.
 4. `npm run check` – prüft, dass Datum und Uhrzeiten überall gleich sind.
+
+## Nach dem Abend: Danke- und Schade-Mail
+
+In `/admin` → Reiter **„Nach dem Abend“**. Wer da war, kommt aus **eurer Liste vom Einlass**, nicht aus der Anmeldeliste.
+
+**Beispiel – so läuft es:**
+
+1. Vor dem Abend: „Liste zum Abhaken herunterladen“ → ausdrucken oder in Excel öffnen. Am Abend in der Spalte
+   **Anwesend** ein `x` setzen.
+2. Nach dem Abend: Liste hochladen (Excel .xlsx oder CSV). Gelesen werden die Spalten **Name** (oder Vorname + Nachname),
+   **E-Mail** und **Anwesend** (`x`, `ja`, `1`, ✓ = da; leer/`nein` = nicht da). Fehlt die E-Mail, wird sie per Name in den
+   Anmeldungen gesucht. Walk-in-Gäste mit E-Mail einfach dazuschreiben.
+3. Informationspaket als PDF hochladen (höchstens 10 MB) – als Anhang oder als Knopf „Informationspaket öffnen“ (`/infopaket`).
+4. Texte anpassen (Platzhalter `{vorname}`, `{name}`), **Vorschau**, **Test an mich**, dann **An … verschicken**.
+
+Regeln: Jede Person bekommt jede Mail höchstens einmal. Wer die Erinnerungs-Mails abbestellt hat, bekommt keine Nachfass-Mail
+(steht in der Liste als „keine Mail (Erinnerungen abbestellt)“). „Alle Anmeldungen löschen“ löscht auch die Anwesenheitsliste.
+Die Einwilligung steckt im Datenschutz-Häkchen des Formulars (`npm run check` prüft den Satz) und in `/datenschutz` Abschnitt 6
+(„Nach dem Abend“).
 
 ## Umzug auf Coolify (Kio-Server)
 

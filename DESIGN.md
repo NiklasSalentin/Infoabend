@@ -100,6 +100,17 @@ blau umrandet. Orange nur für die eine wichtigste Handlung.
 
 ## Verwaltung `/admin`
 
+- **Reiter oben** (Aufräumen Dez. 2026): Anmeldungen · Plätze · E-Mails · Nach dem Abend · Besucher & Adressen – Pillen-Knöpfe,
+  aktiver Reiter Logo-Blau mit weißer Schrift, Leiste klebt oben; am Handy seitlich wischbar statt umzubrechen. Die Zeile
+  „… von … Plätzen belegt“ steht über den Reitern (immer sichtbar). Die Adresse merkt sich den Reiter (`/admin#nachher`).
+- **Mail-Vorschau** öffnet sich als Fenster (wie „Plätze ändern“), nicht mehr unten auf der Seite.
+- **Nach dem Abend:** nummerierte Kästen 1. Anwesenheitsliste (mit Beispiel-Tabelle) · 2. Informationspaket · 3. Danke-Mail ·
+  4. Schade-Mail (je Kacheln „bekommen sie / schon verschickt / bekommen keine“, Textfelder, Knöpfe Speichern · Vorschau ·
+  Test an mich · An … verschicken). Status je Person als kleine Pille: blau „bekommt sie“, grün „verschickt“, rot „keine Mail (…)“.
+- **Danke-/Schade-Mail:** gleicher Rahmen wie alle Gäste-Mails; Gold-Pille „✓ Danke für Ihren Besuch“ bzw. „Beim nächsten Mal?“,
+  Überschrift und Text aus `/admin`, darunter hellgrauer Kasten „📎 Ihr Informationspaket“ (nur Danke) und die Knöpfe
+  („Für den nächsten Infoabend vormerken“ blau, „Persönliche Beratung buchen“ orange), kleiner Hinweis „einmalige E-Mail, kein Newsletter“.
+
 - **Fenster „Plätze ändern“** (Knopf in jeder Zeile der Anmeldeliste): weißes Fenster (Radius wie die Kästen, Navy-Schleier dahinter),
   Platzzahl mit runden **−**/**+**-Knöpfen, darunter je Begleitperson ein Namensfeld, darunter ein Kasten, der live vorrechnet
   (hellgrau = in Ordnung, Orange-Ton = über dem Maximum pro Person, Rot-Ton = nicht genug frei → Speichern gesperrt).

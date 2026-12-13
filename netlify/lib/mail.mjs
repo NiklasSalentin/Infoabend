@@ -490,3 +490,59 @@ export async function sendDigest(data) {
     html: digestHtml(data),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Nachfass-Mails nach dem Abend (netlify/lib/followup.mjs): „Danke“ (+ Informationspaket) und „Schade“.
+// Betreff, Überschrift und Text stellt Niklas in /admin ein. Platzhalter: {vorname}, {name}.
+// Text: Leerzeile = neuer Absatz, einfacher Zeilenumbruch bleibt (z. B. „Herzliche Grüße⏎Ihr Team …“).
+// ---------------------------------------------------------------------------
+const fillIn = (text, reg) => esc(text)
+  .replaceAll('{vorname}', firstName(reg.name))
+  .replaceAll('{name}', esc(String(reg.name || '').trim()));
+const paragraphs = (text, reg) => fillIn(text, reg).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+  .map((p) => `<p style="margin:0 0 16px">${p.replace(/\n/g, '<br>')}</p>`).join('');
+
+export const followupSubject = (s, reg) => String(s.subject || '').replaceAll('{vorname}', firstName(reg.name)).replaceAll('{name}', String(reg.name || '').trim());
+
+/**
+ * kind: 'danke' | 'schade'; s: { subject, title, text, pdf }; pdf: { name, size } oder null (Danke-Mail)
+ * Beispiel: followupHtml('danke', settings.danke, { name: 'Maria Muster' }, { pdf: { name: 'Infopaket.pdf' } })
+ */
+export function followupHtml(kind, s, reg, { pdf = null } = {}) {
+  const site = siteUrl();
+  let box = '';
+  if (kind === 'danke' && pdf) {
+    const asLink = s.pdf === 'link';
+    box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;background:${C.light};border-radius:14px"><tr><td style="padding:20px 22px;font-family:${FONT}">
+      <p style="margin:0 0 ${asLink ? 12 : 0}px;font-size:16px;line-height:1.5"><strong>&#128206; Ihr Informationspaket</strong><br>
+      <span style="color:${C.muted}">${asLink ? 'Zum Ansehen und Speichern:' : `hängt als PDF an dieser E-Mail (${esc(pdf.name)})`}</span></p>
+      ${asLink ? btn(`${site}/infopaket`, 'Informationspaket öffnen') : ''}
+    </td></tr></table>`;
+  }
+  const buttons = kind === 'schade'
+    ? `${btn(site + '/', 'Für den nächsten Infoabend vormerken')}${btn(EVENT.contactUrl, 'Persönliche Beratung buchen', { bg: C.orange, color: C.navy })}`
+    : btn(EVENT.contactUrl, 'Persönliche Beratung buchen', { bg: C.orange, color: C.navy });
+  return layout({
+    preheader: esc(followupSubject(s, reg)),
+    hero: heroTitle(fillIn(s.title, reg), kind === 'danke' ? '✓ Danke für Ihren Besuch' : 'Beim nächsten Mal?'),
+    body: `${paragraphs(s.text, reg)}
+      ${box}
+      <p style="margin:0 0 22px">${buttons}</p>
+      <p style="margin:0 0 22px;font-size:13px;line-height:1.5;color:${C.muted}">Sie erhalten diese einmalige E-Mail, weil Sie sich
+      für den Infoabend „${esc(EVENT.title)}“ angemeldet haben. Kein Newsletter – Fragen oder keine Mails mehr gewünscht?
+      Antworten Sie einfach auf diese E-Mail.</p>`,
+  });
+}
+
+/** Eine Nachfass-Mail verschicken. pdfFile = Pfad zur PDF (nur „danke“ mit Einstellung „Anhang“) */
+export async function sendFollowup(kind, s, reg, { pdf = null, pdfFile = null, test = false } = {}, via = smtp()) {
+  const attach = kind === 'danke' && pdf && pdfFile && s.pdf !== 'link';
+  await via.sendMail({
+    from: from(),
+    to: reg.email,
+    replyTo: EVENT.notifyEmail,
+    subject: (test ? '[Test] ' : '') + followupSubject(s, reg),
+    html: followupHtml(kind, s, reg, { pdf }),
+    attachments: attach ? [{ filename: pdf.name, path: pdfFile, contentType: 'application/pdf' }] : [],
+  });
+}

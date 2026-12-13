@@ -25,6 +25,8 @@ export function mailCatalog() {
       status: released('erinnerungen') ? 'aktiv' : 'entwurf',
     })),
     { key: 'kalender', name: 'Kalender-Erinnerung', when: 'per Knopf in /admin an Gäste ohne Kalendereintrag', status: released('kalender') ? 'aktiv' : 'entwurf' },
+    { key: 'danke', name: 'Danke + Informationspaket (nach dem Abend)', when: 'per Knopf in /admin → „Nach dem Abend“, an alle, die laut Anwesenheitsliste da waren', status: 'aktiv' },
+    { key: 'schade', name: 'Schade, dass Sie nicht da waren', when: 'per Knopf in /admin → „Nach dem Abend“, an alle, die laut Anwesenheitsliste nicht da waren', status: 'aktiv' },
     { key: 'update', name: 'Update-Mail (an euch)', when: 'laut Einstellung „Update-Mail zu den Anmeldungen“', status: 'aktiv' },
   ];
 }

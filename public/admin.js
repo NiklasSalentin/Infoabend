@@ -51,6 +51,7 @@ async function load() {
   renderReminders();
   renderDigest();
   renderMails();
+  renderFollowup();
 
   // Platz auf der Warteliste (1 = als Nächstes dran)
   renderRows();
@@ -148,10 +149,7 @@ $('#mail-list').onclick = async (e) => {
   if (!b) return;
   try {
     const p = await api('POST', { action: 'preview', key: b.dataset.preview });
-    $('#mail-subject').textContent = p.subject;
-    $('#mail-frame').srcdoc = p.html;
-    $('#mail-preview').hidden = false;
-    $('#mail-preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showMail(p);
   } catch (err) { alert(err.message); }
 };
 
@@ -491,3 +489,284 @@ $('#csv').onclick = () => {
 };
 
 if (pw) load();
+
+// ---------------------------------------------------------------------------
+// Reiter oben: ein Bereich zur Zeit; die Adresse merkt sich den Reiter (z. B. /admin#nachher)
+// ---------------------------------------------------------------------------
+function showTab() {
+  const tabs = [...document.querySelectorAll('section.tab')].map((t) => t.dataset.tab);
+  const cur = tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : tabs[0];
+  for (const t of document.querySelectorAll('section.tab')) t.hidden = t.dataset.tab !== cur;
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.getAttribute('href') === '#' + cur);
+}
+window.addEventListener('hashchange', showTab);
+showTab();
+
+// Vorschau einer Mail im Fenster (E-Mails ansehen + Nach dem Abend)
+function showMail(p) {
+  $('#mail-subject').textContent = p.subject;
+  $('#mail-frame').srcdoc = p.html;
+  $('#mail-dialog').showModal();
+}
+$('#mail-close').onclick = () => $('#mail-dialog').close();
+
+// ---------------------------------------------------------------------------
+// Nach dem Abend: Anwesenheitsliste, Informationspaket (PDF), Danke-/Schade-Mail (netlify/lib/followup.mjs)
+// ---------------------------------------------------------------------------
+const STATE = {
+  offen: 'bekommt sie', verschickt: 'verschickt', abbestellt: 'keine Mail (Erinnerungen abbestellt)',
+  'keine-email': 'keine Mail (E-Mail fehlt)', doppelt: 'doppelt in der Liste', fehlgeschlagen: 'fehlgeschlagen',
+};
+const MAIL_NAME = { danke: 'Danke-Mail', schade: 'Schade-Mail' };
+const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
+const dateTime = (iso) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function renderFollowup() {
+  const f = data.followup;
+  if (!f) return;
+  // Liste
+  const l = f.list;
+  $('#att-summary').textContent = l
+    ? `Hochgeladen: ${l.fileName || 'Liste'} (${dateTime(l.uploadedAt)}) · ${l.rows} Personen: ${l.present} waren da, ${l.absent} nicht da`
+      + (l.matched ? ` · ${l.matched} E-Mail${l.matched === 1 ? '' : 's'} per Name aus den Anmeldungen ergänzt` : '')
+    : 'Noch keine Liste hochgeladen.';
+  $('#att-details').hidden = !l;
+  renderAttendanceRows();
+  // PDF
+  $('#pdf-state').textContent = f.pdf ? `✓ ${f.pdf.name} (${mb(f.pdf.size)}, hochgeladen ${dateTime(f.pdf.uploadedAt)})` : 'Noch kein PDF hochgeladen – ohne PDF kann die Danke-Mail nicht verschickt werden.';
+  $('#pdf-label').firstChild.textContent = f.pdf ? 'Anderes PDF hochladen …' : 'PDF hochladen …';
+  $('#pdf-open').hidden = !f.pdf;
+  $('#pdf-delete').hidden = !f.pdf;
+  // Mails
+  for (const box of document.querySelectorAll('.followup')) {
+    const kind = box.dataset.kind;
+    const s = f.settings[kind];
+    const c = f[kind];
+    for (const el of box.querySelectorAll('[data-f]')) if (document.activeElement !== el) el.value = s[el.dataset.f] || '';
+    if (kind === 'danke') for (const r of box.querySelectorAll('[name="pdf-mode"]')) r.checked = r.value === (s.pdf || 'anhang');
+    box.querySelector('[data-count="open"]').textContent = l ? c.open : '–';
+    box.querySelector('[data-count="sent"]').textContent = c.sent;
+    box.querySelector('[data-count="skip"]').textContent = l ? c.optout + c.noEmail : '–';
+    const send = box.querySelector('[data-do="send"]');
+    send.disabled = !c.open || (kind === 'danke' && !f.pdf);
+    send.textContent = c.open ? `An ${c.open} verschicken …` : 'An alle verschicken …';
+    let retry = box.querySelector('[data-do="retry"]');
+    if (c.failed && !retry) {
+      retry = Object.assign(document.createElement('button'), { className: 'btn btn-outline', type: 'button' });
+      retry.dataset.do = 'retry';
+      box.querySelector('.followup-buttons').append(retry);
+    }
+    if (retry) { retry.hidden = !c.failed; retry.textContent = `${c.failed} fehlgeschlagene erneut versuchen`; }
+  }
+}
+
+function renderAttendanceRows() {
+  const people = data.followup?.people || [];
+  const onlySkipped = $('#att-filter').checked;
+  $('#att-rows').innerHTML = people.filter((p) => !onlySkipped || !['offen', 'verschickt'].includes(p.state)).map((p) => `<tr>
+    <td>${esc(p.name)}</td><td>${esc(p.email || '–')}${p.matched ? ' <span class="note">(aus Anmeldung)</span>' : ''}</td>
+    <td>${p.present ? '✓ da' : '✗ nicht da'}</td>
+    <td>${MAIL_NAME[p.kind]}: <span class="st ${p.state}" title="${esc(p.error || '')}">${STATE[p.state]}${p.at ? ` ${day(p.at)}` : ''}</span></td></tr>`).join('')
+    || '<tr><td colspan="4" class="note">Niemand.</td></tr>';
+}
+$('#att-filter').onchange = renderAttendanceRows;
+
+function followupForm(box) {
+  const out = { kind: box.dataset.kind };
+  for (const el of box.querySelectorAll('[data-f]')) out[el.dataset.f] = el.value;
+  const mode = box.querySelector('[name="pdf-mode"]:checked');
+  if (mode) out.pdf = mode.value;
+  return out;
+}
+
+for (const box of document.querySelectorAll('.followup')) {
+  box.querySelector('.followup-buttons').onclick = async (e) => {
+    const b = e.target.closest('button[data-do]');
+    if (!b) return;
+    const kind = box.dataset.kind;
+    const form = followupForm(box);
+    try {
+      if (b.dataset.do === 'save') {
+        data.followup = (await api('POST', { action: 'followup-save', ...form })).followup;
+        renderFollowup();
+        alert('Gespeichert');
+      } else if (b.dataset.do === 'preview') {
+        showMail(await api('POST', { action: 'followup-preview', ...form }));
+      } else if (b.dataset.do === 'test') {
+        const to = prompt(`${MAIL_NAME[kind]} als Test mit Beispiel-Gast „Maria Muster“ schicken – an welche Adresse?\n(Es werden die GESPEICHERTEN Texte verwendet.)`, 'info@baufinanz-dueren.de');
+        if (!to) return;
+        const r = await api('POST', { action: 'followup-test', kind, to });
+        alert(`Verschickt an ${r.to} – bitte im Postfach nachsehen.`);
+      } else if (b.dataset.do === 'retry') {
+        data.followup = (await api('POST', { action: 'followup-retry', kind })).followup;
+        renderFollowup();
+      } else if (b.dataset.do === 'send') {
+        await sendFollowupAll(box, b);
+      }
+    } catch (err) { alert(err.message); }
+  };
+}
+
+async function sendFollowupAll(box, btnEl) {
+  const kind = box.dataset.kind;
+  const saved = data.followup.settings[kind];
+  const form = followupForm(box);
+  if (['subject', 'title', 'text', 'pdf'].some((k) => form[k] !== undefined && form[k] !== (saved[k] || ''))) {
+    alert('Bitte erst „Speichern“ drücken – es gibt ungespeicherte Änderungen am Text.');
+    return;
+  }
+  const c = data.followup[kind];
+  if (!confirm(`${MAIL_NAME[kind]} jetzt an ${c.open} ${c.open === 1 ? 'Person' : 'Personen'} verschicken?\n\nBetreff: ${saved.subject}\n\nDas lässt sich nicht rückgängig machen. Tipp: vorher „Test an mich“.`)) return;
+  btnEl.disabled = true;
+  let total = 0;
+  let failed = 0;
+  try {
+    for (;;) {
+      btnEl.textContent = `Wird verschickt … ${total}`;
+      const r = await api('POST', { action: 'followup-send', kind });
+      total += r.sent; failed += r.failed;
+      if (!r.open || (!r.sent && !r.failed) || r.failed >= 3) break;
+    }
+    alert(`Verschickt: ${total}${failed ? ` · fehlgeschlagen: ${failed}` : ''}`);
+  } catch (err) { alert(err.message); }
+  await load();
+}
+
+// PDF hochladen (als Base64 im JSON – höchstens 10 MB)
+$('#pdf-file').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 10 * 1048576) { alert(`Die PDF ist ${mb(file.size)} groß – höchstens 10 MB. Bitte verkleinern (z. B. „PDF komprimieren“).`); return; }
+  const dataUrl = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  $('#pdf-state').textContent = 'Wird hochgeladen …';
+  try {
+    data.followup = (await api('POST', { action: 'pdf-upload', name: file.name, data: String(dataUrl).split(',')[1] })).followup;
+  } catch (err) { alert(err.message); }
+  renderFollowup();
+};
+$('#pdf-delete').onclick = async () => {
+  if (!confirm('Informationspaket löschen?')) return;
+  try { data.followup = (await api('POST', { action: 'pdf-delete' })).followup; } catch (err) { alert(err.message); }
+  renderFollowup();
+};
+
+// Liste zum Abhaken (CSV für Excel) – Spalte „Anwesend“ leer, vor Ort mit x füllen
+$('#att-template').onclick = () => {
+  const regs = data.registrations.filter((r) => r.status !== 'cancelled').sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  download('anwesenheit-infoabend.csv', [['name', 'Name'], ['email', 'E-Mail'], ['seats', 'Plätze'], ['companions', 'Begleitung'], ['anwesend', 'Anwesend']],
+    regs.map((r) => ({ ...r, companions: (r.companions || []).join(', '), anwesend: '' })));
+};
+
+// Anwesenheitsliste hochladen: im Browser lesen (CSV oder Excel), Spalten erkennen, Vorschau bestätigen, Zeilen schicken
+$('#att-file').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const table = /\.xlsx$/i.test(file.name) ? await readXlsx(file) : parseCsv(await readText(file));
+    const rows = attendanceRows(table);
+    const present = rows.filter((r) => r.present).length;
+    const noMail = rows.filter((r) => !r.email).length;
+    if (!confirm(`${file.name}: ${rows.length} Personen erkannt – ${present} waren da, ${rows.length - present} nicht da`
+      + `${noMail ? `\n${noMail} ohne E-Mail (suche ich per Name in den Anmeldungen)` : ''}.\n\nBeispiel: ${rows.slice(0, 3).map((r) => `${r.name || r.email} – ${r.present ? 'da' : 'nicht da'}`).join(' · ')}`
+      + `\n\nListe so übernehmen? (Eine vorher hochgeladene Liste wird ersetzt. Es wird noch nichts verschickt.)`)) return;
+    data.followup = (await api('POST', { action: 'attendance', fileName: file.name, rows })).followup;
+    renderFollowup();
+  } catch (err) { alert(err.message); }
+};
+
+async function readText(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('windows-1252').decode(buf); } // ältere Excel-CSV
+}
+
+/** CSV mit ; , oder Tab, Anführungszeichen wie Excel → [[zelle, …], …] */
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split('\n')[0];
+  const sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = [];
+  let row = [''];
+  let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { row[row.length - 1] += '"'; i++; } else if (ch === '"') q = false; else row[row.length - 1] += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === sep) row.push('');
+    else if (ch === '\n') { rows.push(row); row = ['']; } else if (ch !== '\r') row[row.length - 1] += ch;
+  }
+  rows.push(row);
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+
+/** Erstes Blatt einer Excel-Datei (.xlsx = ZIP mit XML) → [[zelle, …], …] – ohne Zusatz-Bibliothek */
+async function readXlsx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let eocd = buf.length - 22;
+  while (eocd >= 0 && dv.getUint32(eocd, true) !== 0x06054b50) eocd--;
+  if (eocd < 0) throw new Error('Die Excel-Datei lässt sich nicht lesen – bitte in Excel „Speichern unter → CSV“ wählen.');
+  const files = {};
+  let p = dv.getUint32(eocd + 16, true);
+  for (let n = dv.getUint16(eocd + 10, true); n > 0; n--) {
+    const method = dv.getUint16(p + 10, true);
+    const size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true);
+    const extra = dv.getUint16(p + 30, true);
+    const comment = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
+    files[name] = { method, size, local };
+    p += 46 + nameLen + extra + comment;
+  }
+  const read = async (name) => {
+    const f = files[name];
+    if (!f) return null;
+    const start = f.local + 30 + dv.getUint16(f.local + 26, true) + dv.getUint16(f.local + 28, true);
+    const raw = buf.subarray(start, start + f.size);
+    const bytes = f.method === 0 ? raw : new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    return new DOMParser().parseFromString(new TextDecoder().decode(bytes), 'application/xml');
+  };
+  const shared = [...((await read('xl/sharedStrings.xml'))?.getElementsByTagName('si') || [])]
+    .map((si) => [...si.getElementsByTagName('t')].map((t) => t.textContent).join(''));
+  const sheetName = Object.keys(files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+  const sheet = await read(sheetName);
+  if (!sheet) throw new Error('In der Excel-Datei wurde kein Tabellenblatt gefunden.');
+  const col = (ref) => [...ref.replace(/\d+/g, '')].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+  return [...sheet.getElementsByTagName('row')].map((r) => {
+    const out = [];
+    for (const c of r.getElementsByTagName('c')) {
+      const v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+      const t = c.getAttribute('t');
+      out[col(c.getAttribute('r') || 'A')] = t === 's' ? shared[Number(v)] ?? '' : t === 'inlineStr' ? c.textContent : t === 'b' ? (v === '1' ? 'x' : '') : v;
+    }
+    return Array.from(out, (x) => x ?? '');
+  }).filter((r) => r.some((c) => String(c).trim()));
+}
+
+/**
+ * Spalten erkennen: Name (oder Vorname + Nachname), E-Mail, Anwesend.
+ * Anwesend = x, ja, 1, ✓, wahr …; leer/nein/0 = nicht da.
+ */
+function attendanceRows(table) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
+  const h = table.findIndex((r) => r.some((c) => /mail|name/.test(norm(c))));
+  if (h < 0) throw new Error('Keine Überschriften gefunden. Die erste Zeile braucht z. B. „Name“, „E-Mail“ und „Anwesend“.');
+  const head = table[h].map(norm);
+  const find = (re) => head.findIndex((c) => re.test(c));
+  const iMail = find(/mail/);
+  const iFirst = find(/^vorname/);
+  const iLast = find(/^(nach|familien|zu)name/);
+  const iName = find(/^(name|namen|gast|teilnehmer|person)/);
+  const iHere = find(/^(anwesen|da$|warda|erschienen|teilgenommen|teilnahme|abgehakt|check|eingecheckt)/);
+  if (iHere < 0) throw new Error('Spalte „Anwesend“ nicht gefunden. Bitte eine Spalte „Anwesend“ ergänzen: x = war da, leer = nicht da.');
+  if (iMail < 0 && iName < 0 && iFirst < 0) throw new Error('Spalte „Name“ oder „E-Mail“ nicht gefunden.');
+  const YES = /^(x|ja|j|yes|y|1|wahr|true|da|anwesend|ok|✓|✔|☑|✅)$/i;
+  return table.slice(h + 1).map((r) => {
+    const cell = (i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
+    const name = iName >= 0 ? cell(iName) : [cell(iFirst), cell(iLast)].filter(Boolean).join(' ');
+    return { name, email: cell(iMail), present: YES.test(cell(iHere)) };
+  }).filter((r) => r.name || r.email);
+}

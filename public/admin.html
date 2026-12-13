@@ -48,6 +48,26 @@
   #seat-check.warn { background: #fff4e0; color: #7a4a00; }
   .dialog-buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
   .seat-change { display: inline-block; margin-top: 4px; font-size: .78rem; color: var(--secondary); }
+  /* Reiter oben (Aufräumen Dez. 2026): ein Bereich zur Zeit, Adresse merkt sich den Reiter (#nachher …) */
+  #summary { margin: 4px 0 14px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; position: sticky; top: 0; z-index: 5; background: var(--light); padding: 8px 0; border-bottom: 1px solid #d5daea; }
+  .tabs a { padding: 9px 16px; border-radius: 999px; color: var(--primary); text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .tabs a:hover { background: #e3e7f3; }
+  .tabs a.on { background: var(--primary); color: #fff; }
+  /* Nach dem Abend */
+  .example { overflow-x: auto; } .example table { max-width: 620px; background: var(--light); border-radius: 10px; }
+  .example td, .example th { border-bottom: 1px solid #e3e7f3; }
+  .row label.file-btn { flex: 0 0 auto; min-width: 0; position: relative; overflow: hidden; cursor: pointer; margin: 0; }
+  .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .followup textarea { font-family: inherit; font-size: .95rem; line-height: 1.5; }
+  .followup-buttons { margin-top: 12px; gap: 10px; }
+  .st { font-size: .8rem; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .st.offen { background: #e3e7f3; color: var(--primary); } .st.verschickt { background: #e3f3e4; color: #2e7d32; }
+  .st.abbestellt, .st.keine-email, .st.fehlgeschlagen { background: #fde8e8; color: #9b1c1c; } .st.doppelt { background: #eee; color: #666; }
+  #mail-dialog { width: min(760px, calc(100vw - 24px)); height: calc(100vh - 40px); border: none; border-radius: var(--radius); padding: 16px; }
+  #mail-dialog[open] { display: flex; flex-direction: column; }
+  #mail-dialog::backdrop { background: rgba(28,35,80,.45); }
+  #mail-frame { flex: 1; width: 100%; border: 1px solid #d5daea; border-radius: 12px; background: #fff; }
 </style>
 </head>
 <body>
@@ -61,8 +81,38 @@
   </div>
 
   <div id="app" hidden>
+    <p id="summary" class="seat-hint"></p>
+    <nav class="tabs" id="tabs" aria-label="Bereiche">
+      <a href="#anmeldungen">Anmeldungen</a>
+      <a href="#plaetze">Plätze</a>
+      <a href="#mails">E-Mails</a>
+      <a href="#nachher">Nach dem Abend</a>
+      <a href="#besucher">Besucher &amp; Adressen</a>
+    </nav>
+    <section class="tab" data-tab="anmeldungen" hidden>
+    <div class="box pending" id="pending" hidden>
+      <p style="margin:0 0 10px"><strong id="pending-text"></strong></p>
+      <button class="btn btn-primary" id="pending-send">Einladungen jetzt verschicken</button>
+    </div>
+
     <div class="box">
-      <h2>Einstellungen</h2>
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Anmeldungen</h2>
+        <button class="btn btn-outline" id="csv">CSV exportieren</button>
+      </div>
+      <div class="row" style="align-items:center;margin:10px 0">
+        <p class="note" id="cal-summary" style="margin:0"></p>
+        <label class="check" style="margin:0"><input type="checkbox" id="cal-filter"> Nur zeigen: ohne Kalendereintrag</label>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Status</th><th>Datum</th><th>Name</th><th>Kontakt</th><th>Plätze</th><th>Begleitung</th><th>Adresse</th><th>Fragen</th><th>Quelle</th><th>Kalender</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+    </section>
+    <section class="tab" data-tab="plaetze" hidden>
+    <div class="box">
+      <h2>Plätze und Anmeldung</h2>
       <div class="row">
         <label>Plätze gesamt<input type="number" min="0" id="total"></label>
         <label>Max. Plätze pro Person<input type="number" min="1" id="max"></label>
@@ -77,16 +127,12 @@
         <label>Nachschub, wenn nur noch … angezeigt<input type="number" min="0" id="display-refill"></label>
       </div>
       <p class="note" id="display-preview"></p>
-      <p id="summary" class="seat-hint"></p>
       <p class="note">Mehr Plätze oder eine Stornierung: Die frei gewordenen Plätze gehen <strong>automatisch der Reihe nach</strong>
         an die Warteliste (wer sich zuerst eingetragen hat, ist zuerst dran) – jede nachgerückte Person bekommt ihre Einladung per E-Mail.</p>
     </div>
 
-    <div class="box pending" id="pending" hidden>
-      <p style="margin:0 0 10px"><strong id="pending-text"></strong></p>
-      <button class="btn btn-primary" id="pending-send">Einladungen jetzt verschicken</button>
-    </div>
-
+    </section>
+    <section class="tab" data-tab="mails" hidden>
     <div class="box">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">Erinnerungs-Mails</h2>
@@ -117,18 +163,6 @@
       <p>Geht <strong>einmalig</strong> an alle bestätigten Gäste, die den Kalender-Knopf noch nicht genutzt haben (Spalte „Kalender“:
         „nicht eingetragen“) – nicht an Gäste, die Erinnerungen abbestellt haben. Wer sie schon bekommen hat, bekommt sie nicht noch einmal.</p>
       <p class="seat-hint" id="cal-targets"></p>
-    </div>
-
-    <div class="box">
-      <h2>E-Mails ansehen</h2>
-      <p class="note">So sehen die Mails gerade aus – mit Beispiel-Gast „Maria Muster“ (2 Plätze). Links in der Vorschau sind ausgeschaltet.</p>
-      <div class="scroll"><table>
-        <thead><tr><th>Mail</th><th>Wann</th><th>Status</th><th></th></tr></thead>
-        <tbody id="mail-list"></tbody></table></div>
-      <div id="mail-preview" hidden>
-        <p style="margin:18px 0 6px"><strong>Betreff:</strong> <span id="mail-subject"></span></p>
-        <iframe id="mail-frame" title="Vorschau der E-Mail" sandbox="" style="width:100%;height:900px;border:1px solid #d5daea;border-radius:12px;background:#fff"></iframe>
-      </div>
     </div>
 
     <div class="box">
@@ -164,6 +198,106 @@
     </div>
 
     <div class="box">
+      <h2>E-Mails ansehen</h2>
+      <p class="note">So sehen die Mails gerade aus – mit Beispiel-Gast „Maria Muster“ (2 Plätze). Links in der Vorschau sind ausgeschaltet.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Mail</th><th>Wann</th><th>Status</th><th></th></tr></thead>
+        <tbody id="mail-list"></tbody></table></div>
+    </div>
+
+    </section>
+    <section class="tab" data-tab="nachher" hidden>
+    <div class="box">
+      <h2>1. Anwesenheitsliste</h2>
+      <p class="note">Wer war da, wer nicht? Dafür zählt <strong>eure Liste vom Einlass</strong>, nicht die Anmeldeliste. Hochladen als
+        Excel (.xlsx) oder CSV – mit einer Spalte <strong>Name</strong>, <strong>E-Mail</strong> und <strong>Anwesend</strong>
+        („x“, „ja“ oder ✓ = war da, leer oder „nein“ = nicht da). Fehlt die E-Mail, suche ich sie per Name in den Anmeldungen.</p>
+      <div class="example"><table>
+        <thead><tr><th>Name</th><th>E-Mail</th><th>Anwesend</th><th></th></tr></thead>
+        <tbody><tr><td>Maria Muster</td><td>maria@example.de</td><td>x</td><td class="note">→ Danke + Infopaket</td></tr>
+        <tr><td>Jan Beispiel</td><td>jan@example.de</td><td></td><td class="note">→ Schade-Mail</td></tr>
+        <tr><td>Familie Schmitz</td><td></td><td>x</td><td class="note">→ E-Mail aus der Anmeldung</td></tr></tbody></table></div>
+      <div class="row" style="align-items:center;margin-top:12px">
+        <label class="btn btn-primary file-btn">Liste hochladen …<input type="file" id="att-file" accept=".csv,.xlsx,.txt,text/csv"></label>
+        <button class="btn btn-outline" id="att-template">Liste zum Abhaken herunterladen</button>
+      </div>
+      <p class="note" style="margin-top:6px">„Liste zum Abhaken“: alle Anmeldungen (ohne stornierte) mit leerer Spalte „Anwesend“ – ausdrucken oder in Excel ausfüllen und wieder hochladen.</p>
+      <p class="seat-hint" id="att-summary"></p>
+      <details id="att-details" hidden><summary>Alle Personen der Liste ansehen</summary>
+        <label class="check" style="margin:10px 0"><input type="checkbox" id="att-filter"> Nur zeigen: bekommen keine Mail</label>
+        <div class="scroll"><table>
+          <thead><tr><th>Name</th><th>E-Mail</th><th>Anwesend</th><th>Mail</th></tr></thead>
+          <tbody id="att-rows"></tbody></table></div>
+      </details>
+    </div>
+
+    <div class="box">
+      <h2>2. Informationspaket (PDF)</h2>
+      <p class="note">Hängt an der Danke-Mail (oder als Knopf zum Herunterladen – einstellbar unten). Höchstens 10 MB.</p>
+      <p id="pdf-state" class="seat-hint"></p>
+      <div class="row" style="align-items:center">
+        <label class="btn btn-primary file-btn" id="pdf-label">PDF hochladen …<input type="file" id="pdf-file" accept="application/pdf,.pdf"></label>
+        <a class="btn btn-outline" id="pdf-open" href="/infopaket" target="_blank" rel="noopener" hidden>Ansehen</a>
+        <button class="btn btn-outline" id="pdf-delete" hidden>Löschen</button>
+      </div>
+    </div>
+
+    <div class="box followup" data-kind="danke">
+      <h2>3. Danke-Mail – an alle, die da waren</h2>
+      <div class="tiles">
+        <div class="tile"><b data-count="open">–</b><span>bekommen sie beim Verschicken</span></div>
+        <div class="tile"><b data-count="sent">–</b><span>schon verschickt</span></div>
+        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / ohne E-Mail)</span></div>
+      </div>
+      <label>Betreff<input data-f="subject" maxlength="200"></label>
+      <label>Überschrift (im blauen Kopf der Mail)<input data-f="title" maxlength="120"></label>
+      <label>Text<textarea data-f="text" rows="12" maxlength="5000"></textarea></label>
+      <p class="note">Platzhalter: <code>{vorname}</code> → „Maria“, <code>{name}</code> → „Maria Muster“. Leerzeile = neuer Absatz.
+        Darunter kommen automatisch: das Informationspaket und der Knopf „Persönliche Beratung buchen“.</p>
+      <div class="row">
+        <label class="check"><input type="radio" name="pdf-mode" value="anhang"> PDF als Anhang</label>
+        <label class="check"><input type="radio" name="pdf-mode" value="link"> PDF als Knopf „Informationspaket öffnen“</label>
+      </div>
+      <div class="row followup-buttons">
+        <button class="btn btn-outline" data-do="save">Speichern</button>
+        <button class="btn btn-outline" data-do="preview">Vorschau</button>
+        <button class="btn btn-outline" data-do="test">Test an mich</button>
+        <button class="btn btn-primary" data-do="send">An alle verschicken …</button>
+      </div>
+    </div>
+
+    <div class="box followup" data-kind="schade">
+      <h2>4. Schade-Mail – an alle, die nicht da waren</h2>
+      <div class="tiles">
+        <div class="tile"><b data-count="open">–</b><span>bekommen sie beim Verschicken</span></div>
+        <div class="tile"><b data-count="sent">–</b><span>schon verschickt</span></div>
+        <div class="tile"><b data-count="skip">–</b><span>bekommen keine (abbestellt / ohne E-Mail)</span></div>
+      </div>
+      <label>Betreff<input data-f="subject" maxlength="200"></label>
+      <label>Überschrift (im blauen Kopf der Mail)<input data-f="title" maxlength="120"></label>
+      <label>Text<textarea data-f="text" rows="12" maxlength="5000"></textarea></label>
+      <p class="note">Platzhalter: <code>{vorname}</code> → „Maria“, <code>{name}</code> → „Maria Muster“. Leerzeile = neuer Absatz.
+        Darunter kommen automatisch die Knöpfe „Für den nächsten Infoabend vormerken“ und „Persönliche Beratung buchen“.</p>
+      <div class="row followup-buttons">
+        <button class="btn btn-outline" data-do="save">Speichern</button>
+        <button class="btn btn-outline" data-do="preview">Vorschau</button>
+        <button class="btn btn-outline" data-do="test">Test an mich</button>
+        <button class="btn btn-primary" data-do="send">An alle verschicken …</button>
+      </div>
+    </div>
+    <p class="note">Jede Person bekommt jede Mail höchstens einmal – auch wenn ihr die Liste neu hochladet oder zweimal auf „Verschicken“ drückt.
+      Wer die Erinnerungs-Mails abbestellt hat, bekommt keine Nachfass-Mail.</p>
+    <div class="box">
+      <h2>Daten löschen</h2>
+      <p class="note">Laut Datenschutzhinweisen löschen wir Anmeldungen spätestens <strong>3 Monate nach dem Infoabend</strong>
+        (also bis 9. März 2027). Vorher bei Bedarf die Adressliste per <strong>CSV exportieren</strong> sichern – Adressen dürfen bis zum Widerspruch,
+        längstens 3 Jahre, genutzt werden. Gelöscht werden alle Anmeldungen (inkl. Warteliste, Fragen) und alle Besucher-Kennungen;
+        die Summen der Auswertung bleiben.</p>
+      <button class="btn btn-outline" id="purge">Alle Anmeldungen löschen …</button>
+    </div>
+    </section>
+    <section class="tab" data-tab="besucher" hidden>
+    <div class="box">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">Besucher</h2>
         <button class="btn btn-outline" id="reset-stats">Zahlen zurücksetzen</button>
@@ -192,20 +326,7 @@
       </table></div>
     </div>
 
-    <div class="box">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Anmeldungen</h2>
-        <button class="btn btn-outline" id="csv">CSV exportieren</button>
-      </div>
-      <div class="row" style="align-items:center;margin:10px 0">
-        <p class="note" id="cal-summary" style="margin:0"></p>
-        <label class="check" style="margin:0"><input type="checkbox" id="cal-filter"> Nur zeigen: ohne Kalendereintrag</label>
-      </div>
-      <div class="scroll"><table>
-        <thead><tr><th>Status</th><th>Datum</th><th>Name</th><th>Kontakt</th><th>Plätze</th><th>Begleitung</th><th>Adresse</th><th>Fragen</th><th>Quelle</th><th>Kalender</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-    </div>
+    </section>
     <dialog id="seat-dialog">
       <h2>Plätze ändern</h2>
       <p class="note" id="seat-who" style="margin:0 0 14px"></p>
@@ -221,14 +342,14 @@
         <button class="btn btn-primary" id="seat-save" type="button">Speichern</button>
       </div>
     </dialog>
-    <div class="box">
-      <h2>Nach dem Abend: Daten löschen</h2>
-      <p class="note">Laut Datenschutzhinweisen löschen wir Anmeldungen spätestens <strong>3 Monate nach dem Infoabend</strong>
-        (also bis 9. März 2027). Vorher bei Bedarf die Adressliste per <strong>CSV exportieren</strong> sichern – Adressen dürfen bis zum Widerspruch,
-        längstens 3 Jahre, genutzt werden. Gelöscht werden alle Anmeldungen (inkl. Warteliste, Fragen) und alle Besucher-Kennungen;
-        die Summen der Auswertung bleiben.</p>
-      <button class="btn btn-outline" id="purge">Alle Anmeldungen löschen …</button>
-    </div>
+    <dialog id="mail-dialog">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <p style="margin:0"><strong>Betreff:</strong> <span id="mail-subject"></span></p>
+        <button class="btn btn-outline" id="mail-close" type="button">Schließen</button>
+      </div>
+      <iframe id="mail-frame" title="Vorschau der E-Mail" sandbox=""></iframe>
+    </dialog>
+  </div>
   </div>
 </div>
 <script type="module" src="/admin.js"></script>

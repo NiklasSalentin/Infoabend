@@ -5,6 +5,11 @@ import { useSite, EVENT } from '../lib/event.mjs';
 import { runDigest, digestSettings, saveDigestSettings } from '../lib/digest.mjs';
 import { reminderOverview, sendReminderTest, runCalendarReminder } from '../lib/reminders.mjs';
 import { mailCatalog, previewMail } from '../lib/previews.mjs';
+import {
+  followupOverview, followupSettings, saveFollowupSettings, savePdf, deletePdf, pdfInfo, saveAttendance, runFollowup,
+  sendFollowupTest, retryFailed, purgeFollowup, KINDS,
+} from '../lib/followup.mjs';
+import { followupHtml, followupSubject } from '../lib/mail.mjs';
 
 function authorized(req) {
   const expected = process.env.ADMIN_PASSWORD || '';
@@ -27,14 +32,15 @@ export default async (req, context) => {
 
 async function handle(req, context) {
   if (req.method === 'GET') {
-    const [status, registrations, stats, digest, digestState] = await Promise.all([
+    const [status, registrations, stats, digest, digestState, followup] = await Promise.all([
       seatStatus(),
       listRegistrations(),
       visitStats().catch((e) => { console.error(e); return null; }),
       digestSettings(),
       readNote('digest'),
+      followupOverview().catch((e) => { console.error(e); return null; }),
     ]);
-    return json({ status, registrations, stats, reminders: reminderOverview(registrations), mails: mailCatalog(), digest: { ...digest, lastAt: digestState.lastAt || null } });
+    return json({ status, registrations, stats, reminders: reminderOverview(registrations), mails: mailCatalog(), digest: { ...digest, lastAt: digestState.lastAt || null }, followup });
   }
 
   if (req.method !== 'POST') return json({ error: 'Methode nicht erlaubt' }, 405);
@@ -104,9 +110,55 @@ async function handle(req, context) {
     case 'purge': {
       if (b.confirm !== 'LÖSCHEN') return json({ error: 'Bitte zur Bestätigung LÖSCHEN eingeben' }, 400);
       await purgePersonalData();
+      await purgeFollowup(); // Anwesenheitsliste + Vermerke der Nachfass-Mails
       return json({ ok: true });
     }
+    // ---- Nach dem Abend: Anwesenheitsliste, Informationspaket (PDF), Danke-/Schade-Mail (netlify/lib/followup.mjs) ----
+    case 'attendance': {
+      // Liste wurde im Browser aus CSV/Excel gelesen: rows = [{ name, email, present }]
+      try { await saveAttendance(b.fileName, b.rows); } catch (e) { return json({ error: e.message }, 400); }
+      return json({ ok: true, followup: await followupOverview() });
+    }
+    case 'pdf-upload': {
+      try { await savePdf(b.name, b.data); } catch (e) { return json({ error: e.message }, 400); }
+      return json({ ok: true, followup: await followupOverview() });
+    }
+    case 'pdf-delete': {
+      await deletePdf();
+      return json({ ok: true, followup: await followupOverview() });
+    }
+    case 'followup-save': {
+      try { await saveFollowupSettings(b.kind, b); } catch (e) { return json({ error: e.message }, 400); }
+      return json({ ok: true, followup: await followupOverview() });
+    }
+    case 'followup-preview': {
+      // Vorschau mit den Texten aus dem Formular (auch ungespeichert) und Beispiel-Gast
+      if (!KINDS.includes(b.kind)) return json({ error: 'Unbekannte Mail' }, 404);
+      const saved = (await followupSettings())[b.kind];
+      const s = { ...saved, ...Object.fromEntries(['subject', 'title', 'text', 'pdf'].filter((k) => b[k]).map((k) => [k, String(b[k])])) };
+      const sample = { name: 'Maria Muster' };
+      const pdf = b.kind === 'danke' ? (await pdfInfo()) || { name: 'Informationspaket.pdf' } : null;
+      return json({ subject: followupSubject(s, sample), html: followupHtml(b.kind, s, sample, { pdf }) });
+    }
+    case 'followup-test': {
+      try { return json({ ok: true, to: await sendFollowupTest(b.kind, b.to || EVENT.notifyEmail) }); } catch (e) { return json({ error: `Mail konnte nicht verschickt werden: ${e.message}` }, 502); }
+    }
+    case 'followup-send': {
+      // An alle offenen Empfänger – in Portionen, /admin ruft erneut auf, bis open = 0
+      try { return json({ ok: true, ...(await runFollowup(b.kind)) }); } catch (e) { return json({ error: e.message }, 409); }
+    }
+    case 'followup-retry': {
+      if (!KINDS.includes(b.kind)) return json({ error: 'Unbekannte Mail' }, 404);
+      await retryFailed(b.kind);
+      return json({ ok: true, followup: await followupOverview() });
+    }
     case 'preview': {
+      if (KINDS.includes(b.key)) {
+        // Danke-/Schade-Mail: mit den gespeicherten Texten aus „Nach dem Abend“
+        const s = (await followupSettings())[b.key];
+        const pdf = b.key === 'danke' ? (await pdfInfo()) || { name: 'Informationspaket.pdf' } : null;
+        return json({ subject: followupSubject(s, { name: 'Maria Muster' }), html: followupHtml(b.key, s, { name: 'Maria Muster' }, { pdf }) });
+      }
       // Vorschau einer Mail mit Beispiel-Gast (auch Entwürfe)
       const p = previewMail(String(b.key || ''));
       return p ? json(p) : json({ error: 'Unbekannte Mail' }, 404);
