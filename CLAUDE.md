@@ -1,7 +1,8 @@
 # Anmeldeseite Infoabend – Arbeitsanweisungen für Claude
 
 Anmeldeseite für den Infoabend der Baufinanz Düren am 9. Dezember 2026, live unter
-https://anmeldung.baufinanz-dueren.de (Netlify-Projekt `baufiabend`).
+https://anmeldung.baufinanz-dueren.de – **seit 13.12.2026 auf dem Kio-Server (Coolify)**, App „infoabend“ unter
+https://coolify.kiio.app (Projekt „Apps“). Netlify-Projekt `baufiabend` ist abgeschaltet (reicht nur noch weiter).
 
 **Seit 12.12.2026 (Abend vorbei): Phase „vormerken“** – die Seite wirbt für den nächsten Abend („In Planung“), Besucher tragen
 nur Name + E-Mail ein und werden informiert, sobald der Termin steht. Schalter: `netlify/lib/event.mjs` → `phase`
@@ -9,8 +10,10 @@ nur Name + E-Mail ein und werden informiert, sobald der Termin steht. Schalter: 
 
 ## Wie Änderungen live gehen
 
-- Live-Branch: **`claude/relaxed-cannon-2kqiie`**. Netlify veröffentlicht jeden Push darauf
-  (ca. 1–2 Minuten).
+- Live-Branch: **`main`**. Coolify baut von `main` – nach dem Push in Coolify **Redeploy** drücken
+  (oder Auto-Deploy, falls eingerichtet). `claude/relaxed-cannon-2kqiie` war der alte Netlify-Zweig.
+- Weg der Domain: Strato-CNAME `anmeldung` → `saas.kiio.app` (Cloudflare for SaaS, Zone kiio.app) → Cloudflare-Tunnel
+  (Eintrag `anmeldung.baufinanz-dueren.de` → `http://127.0.0.1:80`) → Coolify. Daten liegen im Volume `/data`.
 - Vor jedem Push: `npm ci` (falls nötig) und **`npm run check`** – nur bei „✓ Alles in Ordnung“ pushen.
 - Nach dem Push live prüfen (z. B. `/api/status` oder die geänderte Datei abrufen) und das Ergebnis melden.
 
