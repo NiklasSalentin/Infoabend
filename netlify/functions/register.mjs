@@ -43,6 +43,9 @@ export default async (req, context) => {
     zip: str(b.zip, 10) || null,
     city: str(b.city, 100) || null,
     address_consent: false,
+    // Häkchen schließt seit 13.12.2026 die Nachfass-Mail ein: Informationspaket nach dem Abend bzw.
+    // Hinweis auf den nächsten Infoabend, falls nicht da (netlify/lib/followup.mjs, /datenschutz Abschnitt 6)
+    followup_consent: true,
     questions: (VORMERKEN ? '' : str(b.questions, ASKME_MAX)) || null,
     // Werbekanal aus dem QR-Code, z. B. 'zeitung' (leer = direkt aufgerufen)
     source: str(b.source, 40).toLowerCase().replace(/[^a-z0-9-]/g, '') || null,

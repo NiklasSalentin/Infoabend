@@ -33,6 +33,11 @@ const ids = ['form', 'seats', 'companions', 'error', 'submit', 'success', 'waitl
   'seat-hint', 'seats-free', 'seats-label', 'seats-badge', 'seats-prefix', 'anmeldung'];
 for (const id of ids) if (!html.includes(`id="${id}"`)) fail(`public/index.html: id="${id}" fehlt – bitte wiederherstellen (wird von app.js gebraucht).`);
 if (!html.includes('class="admin-link" href="/admin"')) fail('public/index.html: Schloss-Link ganz unten rechts (class="admin-link") fehlt – bleibt laut CLAUDE.md, Niklas nutzt ihn.');
+// Einwilligung zur Nachfass-Mail (Wunsch Niklas 13.12.2026) – auch nach dem Zurückschalten auf die normale Anmeldung
+const consentLabel = (html.match(/name="privacyConsent"[\s\S]*?<\/label>/) || [''])[0];
+if (!consentLabel.includes('Informationspaket') || !consentLabel.includes('nächsten Infoabend')) {
+  fail('public/index.html: Das Datenschutz-Häkchen muss den Satz zur Nachfass-Mail enthalten („Nach dem Abend bekomme ich das Informationspaket per E-Mail – oder, falls ich nicht dabei sein konnte, einen Hinweis auf den nächsten Infoabend.“).');
+}
 const names = ['name', 'email', 'phone', 'street', 'houseNumber', 'zip', 'city', 'privacyConsent', 'questions', 'website'];
 for (const n of names) if (!html.includes(`name="${n}"`)) fail(`public/index.html: Formularfeld name="${n}" fehlt.`);
 
