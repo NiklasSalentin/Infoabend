@@ -771,12 +771,21 @@ function attendanceRows(table) {
   if (iHere < 0) throw new Error('Spalte „Anwesend“ nicht gefunden. Bitte eine Spalte „Anwesend“ ergänzen: x = war da, leer = nicht da.');
   if (iName < 0 && iFirst < 0 && iLast < 0 && iMail < 0) throw new Error('Spalte „Name“ oder „E-Mail“ nicht gefunden.');
   const YES = /^(x|ja|j|yes|y|1|wahr|true|da|anwesend|ok|✓|✔|☑|✅)$/i;
+  // Anwesend: „x“/„ja“/✓, eine Zahl > 0 (Anzahl Personen, z. B. „2“ = mit Begleitung da) oder „Da gewesen“; „0“/leer/„Nicht da“ = nicht da
+  const isPresent = (v) => {
+    const t = String(v ?? '').trim();
+    if (!t || /nicht|nein|^no$|^n$|gefehlt|abgesagt|fehlt/i.test(t)) return false;
+    if (/^\d+([.,]\d+)?$/.test(t)) return Number(t.replace(',', '.')) > 0;
+    return YES.test(t) || /gewesen|anwesend|^da\b/i.test(t);
+  };
+  // Spalte „Mail-Gruppe“ o. Ä. („Da gewesen“ / „Nicht da“) hat Vorrang vor „Anwesend“
+  const iGroup = find(/gruppe/);
   const EMAIL = /[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}/i;
   return table.slice(h + 1).map((r) => {
     const cell = (i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
     const name = iName >= 0 ? cell(iName) : [cell(iFirst), cell(iLast)].filter(Boolean).join(' ');
     // E-Mail aus der Spalte – oder, falls die anders heißt, aus irgendeiner Zelle der Zeile, die wie eine E-Mail aussieht
     const email = (cell(iMail).match(EMAIL) || r.map((c) => String(c ?? '').match(EMAIL)).find(Boolean) || [''])[0].replace(/^mailto:/i, '');
-    return { name, email, present: YES.test(cell(iHere)) };
+    return { name, email, present: isPresent(iGroup >= 0 && cell(iGroup) ? cell(iGroup) : cell(iHere)) };
   }).filter((r) => r.name || r.email);
 }
