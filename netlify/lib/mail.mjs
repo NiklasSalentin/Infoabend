@@ -555,6 +555,7 @@ export async function sendFollowup(kind, s, reg, { pdf = null, pdfFile = null, u
     html: followupHtml(kind, s, reg, { pdf, unsubscribeUrl }),
     attachments: attach ? [{ filename: pdf.name, path: pdfFile, contentType: 'application/pdf' }] : [],
     // Abmelden direkt im Mailprogramm (Gmail/Apple Mail zeigen dafür einen Knopf)
-    ...(unsubscribeUrl ? { list: { unsubscribe: { url: unsubscribeUrl, comment: 'Keine E-Mails mehr' } }, headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
+    ...(unsubscribeUrl ? { list: { unsubscribe: { url: unsubscribeUrl, comment: 'Keine E-Mails mehr' } } } : {}),
+    ...(unsubscribeUrl.startsWith('https:') ? { headers: { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
   });
 }

@@ -198,12 +198,12 @@ export async function followupTargets() {
     if ((!r.present && presentEmails.has(r.email)) || seen.has(r.email)) return { ...row, state: 'doppelt' };
     seen.add(r.email);
     if (optout.has(r.email)) { t.optout++; return { ...row, state: 'abbestellt' }; }
+    // Die hochgeladene Liste zählt (Niklas, 14.12.): auch wer nicht in den Anmeldungen auf diesem Server steht, bekommt die Mail
     const reg = regByEmail.get(r.email);
-    if (!reg) { t.notRegistered++; return { ...row, state: 'nicht-angemeldet' }; }
     const log = sentLog[kind]?.[r.email];
     if (log?.at) { t.sent++; return { ...row, state: 'verschickt', at: log.at }; }
     if (log?.error) { t.failed++; return { ...row, state: 'fehlgeschlagen', error: log.error }; }
-    t.due.push({ ...r, id: reg.id });
+    t.due.push({ ...r, id: reg?.id || null });
     return { ...row, state: 'offen' };
   });
   return { list, people, ...result };
@@ -243,8 +243,10 @@ export async function runFollowup(kind, { budgetMs = 7000 } = {}) {
     for (const r of t[kind].due) {
       if (Date.now() - started > budgetMs) break;
       try {
-        const { unsubscribeUrl } = await reminderLinks(r.id);
-        await sendFollowup(kind, settings[kind], r, { pdf, pdfFile: pdfPath(), unsubscribeUrl: unsubscribeUrl + '&art=nachfass' }, pool);
+        // Abmeldelink: mit Anmeldung die Seite /erinnerung-abbestellen, ohne Anmeldung eine Mail an info@
+        const unsubscribeUrl = r.id ? (await reminderLinks(r.id)).unsubscribeUrl + '&art=nachfass'
+          : `mailto:${EVENT.notifyEmail}?subject=${encodeURIComponent('Keine E-Mails mehr')}`;
+        await sendFollowup(kind, settings[kind], r, { pdf, pdfFile: pdfPath(), unsubscribeUrl }, pool);
         await logSent(kind, r.email);
         sent++;
       } catch (e) {
