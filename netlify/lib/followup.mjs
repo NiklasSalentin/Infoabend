@@ -129,30 +129,39 @@ export async function deletePdf() {
 // ---------------------------------------------------------------------------
 // Anwesenheitsliste
 // ---------------------------------------------------------------------------
-const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = (s) => String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Name unabhängig von der Reihenfolge: „Bolender Sergei“ = „Sergei Bolender“, „Groß, Michaela“ = „Michaela Gross“
+const nameKey = (s) => norm(s).split(' ').filter((w) => w.length > 1 && !/^(herr|frau|dr|prof|familie|fam)$/.test(w)).sort().join(' ');
+
+/**
+ * Fehlende E-Mails per Name aus den Anmeldungen ergänzen – passiert beim Anzeigen/Verschicken, nicht beim Hochladen,
+ * damit Verbesserungen hier auch für eine schon hochgeladene Liste gelten.
+ * Nur eindeutige Treffer: Gibt es den Namen zweimal in den Anmeldungen, bleibt die E-Mail leer.
+ */
+function fillEmails(rows, regs) {
+  const byName = new Map();
+  for (const r of regs.filter((x) => x.status !== 'cancelled')) {
+    const k = nameKey(r.name);
+    if (k) byName.set(k, byName.has(k) ? null : r);
+  }
+  return rows.map((row) => {
+    if (row.email) return { ...row, matched: false };
+    const r = byName.get(nameKey(row.name));
+    return r?.email ? { ...row, email: String(r.email).toLowerCase(), matched: true } : { ...row, matched: false };
+  });
+}
 
 /**
  * Liste aus /admin (im Browser schon aus CSV/Excel gelesen) prüfen und speichern.
- * rows: [{ name, email, present }] – fehlt die E-Mail, wird sie per Name in den Anmeldungen gesucht.
+ * rows: [{ name, email, present }] – fehlt die E-Mail, wird sie später per Name in den Anmeldungen gesucht.
  */
 export async function saveAttendance(fileName, rows) {
   if (!Array.isArray(rows) || !rows.length) throw new Error('Die Liste ist leer');
   if (rows.length > 2000) throw new Error('Höchstens 2000 Zeilen');
-  const regs = (await listRegistrations()).filter((r) => r.status !== 'cancelled');
-  const byName = new Map();
-  for (const r of regs) {
-    const k = norm(r.name);
-    byName.set(k, byName.has(k) ? null : r); // doppelter Name → nicht eindeutig
-  }
   const out = rows.map((row) => {
     const name = clean(row.name, 120);
-    let email = clean(row.email, 200).toLowerCase();
-    let matched = false;
-    if (!email && name) {
-      const r = byName.get(norm(name));
-      if (r?.email) { email = r.email.toLowerCase(); matched = true; }
-    }
-    return { name, email: EMAIL_RE.test(email) ? email : '', present: row.present === true, matched };
+    const email = clean(row.email, 200).toLowerCase();
+    return { name, email: EMAIL_RE.test(email) ? email : '', present: row.present === true };
   }).filter((r) => r.name || r.email);
   const list = { fileName: clean(fileName, 120), uploadedAt: new Date().toISOString(), rows: out };
   await writeNote('attendance', list);
@@ -178,6 +187,7 @@ export async function followupTargets() {
   const regByEmail = new Map(regs.filter((r) => r.status !== 'cancelled').map((r) => [String(r.email).toLowerCase(), r]));
   const result = Object.fromEntries(KINDS.map((k) => [k, { due: [], sent: 0, failed: 0, noEmail: 0, optout: 0, notRegistered: 0 }]));
   if (!list) return { list: null, people: [], ...result };
+  list.rows = fillEmails(list.rows, regs);
   const presentEmails = new Set(list.rows.filter((r) => r.present && r.email).map((r) => r.email));
   const seen = new Set();
   const people = list.rows.map((r) => {

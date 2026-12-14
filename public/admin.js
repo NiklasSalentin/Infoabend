@@ -754,21 +754,27 @@ async function readXlsx(file) {
  */
 function attendanceRows(table) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^a-zäöüß]/g, '');
-  const h = table.findIndex((r) => r.some((c) => /mail|name/.test(norm(c))));
+  // Überschriften-Zeile = erste Zeile mit einer Spalte „Anwesend“ (o. Ä.) – eine Titelzeile darüber („… Mailversand“) wird übersprungen
+  const HERE = /^(anwesen|da$|warda|erschienen|teilgenommen|teilnahme|abgehakt|check|eingecheckt)/;
+  let h = table.findIndex((r) => r.some((c) => HERE.test(norm(c))));
+  if (h < 0) h = table.findIndex((r) => r.some((c) => /mail|name/.test(norm(c))));
   if (h < 0) throw new Error('Keine Überschriften gefunden. Die erste Zeile braucht z. B. „Name“, „E-Mail“ und „Anwesend“.');
   const head = table[h].map(norm);
   const find = (re) => head.findIndex((c) => re.test(c));
   const iMail = find(/mail/);
   const iFirst = find(/^vorname/);
   const iLast = find(/^(nach|familien|zu)name/);
-  const iName = find(/^(name|namen|gast|teilnehmer|person)/);
-  const iHere = find(/^(anwesen|da$|warda|erschienen|teilgenommen|teilnahme|abgehakt|check|eingecheckt)/);
+  const iName = find(/^(name|namen|gast|gaeste|gäste|teilnehmer|person|anmelder)/);
+  const iHere = find(HERE);
   if (iHere < 0) throw new Error('Spalte „Anwesend“ nicht gefunden. Bitte eine Spalte „Anwesend“ ergänzen: x = war da, leer = nicht da.');
-  if (iMail < 0 && iName < 0 && iFirst < 0) throw new Error('Spalte „Name“ oder „E-Mail“ nicht gefunden.');
+  if (iName < 0 && iFirst < 0 && iLast < 0 && iMail < 0) throw new Error('Spalte „Name“ oder „E-Mail“ nicht gefunden.');
   const YES = /^(x|ja|j|yes|y|1|wahr|true|da|anwesend|ok|✓|✔|☑|✅)$/i;
+  const EMAIL = /[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}/i;
   return table.slice(h + 1).map((r) => {
     const cell = (i) => (i >= 0 ? String(r[i] ?? '').trim() : '');
     const name = iName >= 0 ? cell(iName) : [cell(iFirst), cell(iLast)].filter(Boolean).join(' ');
-    return { name, email: cell(iMail), present: YES.test(cell(iHere)) };
+    // E-Mail aus der Spalte – oder, falls die anders heißt, aus irgendeiner Zelle der Zeile, die wie eine E-Mail aussieht
+    const email = (cell(iMail).match(EMAIL) || r.map((c) => String(c ?? '').match(EMAIL)).find(Boolean) || [''])[0].replace(/^mailto:/i, '');
+    return { name, email, present: YES.test(cell(iHere)) };
   }).filter((r) => r.name || r.email);
 }
