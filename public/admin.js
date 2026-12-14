@@ -686,8 +686,10 @@ async function readText(file) {
 /** CSV mit ; , oder Tab, Anführungszeichen wie Excel → [[zelle, …], …] */
 function parseCsv(text) {
   text = text.replace(/^﻿/, '');
-  const first = text.split('\n')[0];
-  const sep = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  // Trennzeichen aus den ersten Zeilen bestimmen (eine Titelzeile ohne Trennzeichen darf nicht entscheiden)
+  const head = text.split('\n').slice(0, 10);
+  const score = (sep) => Math.max(...head.map((l) => l.split(sep).length));
+  const sep = [';', '\t', ','].sort((a, b) => score(b) - score(a))[0];
   const rows = [];
   let row = [''];
   let q = false;
